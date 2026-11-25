@@ -129,22 +129,43 @@ function expect(label, ok, detail) {
     const settle = async () => {
         await tap('#start-game');
         await page.waitForSelector('#coin-toss-modal', { visible: true });
-        await tap('.coin-btn[data-choice="heads"]');
-        // The selector is null while the human is choosing, so wait only for
-        // the phase and handle the visible modal below.
-        await page.waitForFunction(
+        // The touch path is covered by the card interactions below. Headless
+        // Chromium occasionally loses this click while the coin sheet settles;
+        // retry only when the button is still enabled, so a real flip cannot
+        // be double-fired.
+        const chooseHeads = () => page.evaluate(() => {
+            const btn = document.querySelector('.coin-btn[data-choice="heads"]');
+            if (!btn || btn.disabled) return false;
+            btn.click();
+            return true;
+        });
+        await chooseHeads();
+        const advanced = await page.waitForFunction(
             () => ['trump-selection', 'dealing-remaining', 'playing'].includes(GameEngine.state.gamePhase),
-            { timeout: 12000 }
-        );
+            { timeout: 4000 }
+        ).then(() => true).catch(() => false);
+        if (!advanced) {
+            await chooseHeads();
+            await page.waitForFunction(
+                () => ['trump-selection', 'dealing-remaining', 'playing'].includes(GameEngine.state.gamePhase),
+                { timeout: 12000 }
+            );
+        }
         if (await page.$eval('#trump-selection-modal', (el) => getComputedStyle(el).display !== 'none').catch(() => false)) {
             await tap('.trump-btn[data-suit="spades"]');
         }
         await page.waitForFunction(
-            () => GameEngine.state.gamePhase === 'playing' && document.querySelector('#player-hand .card, #player-faceup .card'),
-            { timeout: 12000 }
+            () => GameEngine.state.gamePhase === 'playing' && GameEngine.state.currentPlayer === 'player' && document.querySelector('#player-hand .card, #player-faceup .card'),
+            { timeout: 15000 }
         );
-        // Measure the resting table, not cards still flying from the deal.
-        await page.waitForFunction(() => GameView.pendingCount() === 0, { timeout: 20000 }).catch(() => {});
+        // Measure the resting table, not cards still flying from the deal or
+        // from a computer lead. Waiting for the player's turn keeps a new
+        // computer flight from starting between the animation check and the
+        // layout measurement.
+        await page.waitForFunction(
+            () => GameView.pendingCount() === 0 && !document.querySelector('.card.flying'),
+            { timeout: 20000 }
+        );
         await sleep(250);
     };
 
@@ -179,7 +200,14 @@ function expect(label, ok, detail) {
             trick: rect('#current-trick'),
             trump: visible(document.getElementById('trump-display')) ? rect('#trump-display') : null,
             trumpText: (document.getElementById('trump-display')?.textContent || '').replace(/\s+/g, ' ').trim(),
-            cpuCardsBottom: Math.max(0, ...[...document.querySelectorAll('#computer-faceup .card')].map((el) => el.getBoundingClientRect().bottom)),
+            cpuCardsBottom: Math.max(0, ...[...document.querySelectorAll('#computer-faceup .card:not(.flying):not(.leaving)')].map((el) => el.getBoundingClientRect().bottom)),
+            hudButtons: [...document.querySelectorAll('.hud-right .hud-btn')].map((el) => {
+                const r = el.getBoundingClientRect();
+                const range = document.createRange();
+                range.selectNodeContents(el);
+                const t = range.getBoundingClientRect();
+                return { id: el.id, delta: Math.round((r.top + r.bottom - t.top - t.bottom) / 2) };
+            }),
             cards,
             controls: controlSelectors.map((selector) => {
                 const el = document.querySelector(selector);
@@ -211,6 +239,12 @@ function expect(label, ok, detail) {
         expect(`${label}: face-up cards keep their table size`, faceUp.length > 0 && faceUp.every((c) => c.width >= 43 && c.height >= 60), faceUp.slice(0, 2));
         expect(`${label}: HUD controls are thumb-sized`, m.controls.every((c) => c.width >= 36 && c.height >= 36), m.controls);
         expect(`${label}: phone labels are readable without zoom`, Object.values(m.fonts).every((px) => px === null || px >= 10.5), m.fonts);
+        const misalignedHud = m.hudButtons.filter((button) => Math.abs(button.delta) > 2);
+        expect(`${label}: HUD labels are vertically centred`, misalignedHud.length === 0, misalignedHud);
+        const sideGutter = Math.min(m.board.left, m.view.width - m.board.right);
+        expect(`${label}: the felt keeps a side gutter`, sideGutter >= 6, { sideGutter, board: m.board });
+        const visibleBubble = m.bubble && m.bubble.width > 0;
+        expect(`${label}: Anne's line stays inside the felt`, !visibleBubble || (m.bubble.left >= m.board.left && m.bubble.right <= m.board.right), { bubble: m.bubble, board: m.board });
         expect(`${label}: this round's trump is visible beside the trick`,
             m.trump && m.trump.width >= 40 && m.trump.height >= 18 &&
             m.trump.left >= -1 && m.trump.right <= m.view.width + 1 &&
@@ -292,7 +326,7 @@ function expect(label, ok, detail) {
         contexts: probe.audioContexts, audioSupported: environment.audio, resumes: probe.audioResumes
     });
 
-    for (const [w, h] of [[390, 844], [360, 800]]) {
+    for (const [w, h] of [[390, 844], [390, 664], [360, 800]]) {
         await load(w, h);
         await settle();
         await checkFit(`${w}x${h}`);

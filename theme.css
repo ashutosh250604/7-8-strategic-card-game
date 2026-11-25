@@ -226,6 +226,9 @@ body::before {
 }
 .trick-meta .trump-label { display: inline; font-size: 9.5px; letter-spacing: .12em; }
 .hud-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
     height: 32px;
     padding: 0 12px;
     border-radius: 5px;
@@ -1074,6 +1077,17 @@ input[type="range"] { accent-color: var(--gold); }
    living portrait or speaking ring. */
 html[data-motion="reduced"] .aa-photo-live,
 html[data-motion="reduced"] [data-anne-avatar].is-talking::after { animation: none; }
+html[data-motion="reduced"] .modal { animation-duration: .12s; }
+html[data-motion="reduced"] .modal-content { animation-duration: .12s; }
+
+/* A single, quiet press beat across the chrome. Pointer-only; keyboard focus
+   keeps its ring and does not animate. */
+.hud-btn:active,
+.close-modal:active,
+.settings-action-btn:active,
+.switch-btn:active,
+.text-btn:active,
+.mini-btn:active { transform: translateY(1px); }
 
 /* ------------------------------------------------------------------ home */
 .site-header {
@@ -1554,7 +1568,11 @@ html[data-motion="reduced"] [data-anne-avatar].is-talking::after { animation: no
     width: min(94vw, 560px);
     padding: 20px 22px 18px;
     text-align: center;
+    /* The sheet is sized to fit its four choices. A 1–4px rounding overflow
+       was enough to paint a desktop scrollbar across the right seam. */
+    scrollbar-width: none;
 }
+.trump-modal .modal-content::-webkit-scrollbar { width: 0; height: 0; }
 
 .trump-modal .modal-header {
     margin-bottom: 12px;
@@ -1933,7 +1951,7 @@ html {
 
     /* Card size: 54px at 320x568, up to 69px at 390x844. The height term
        only guards unusually short portrait phones. */
-    :root { --cw-base: clamp(50px, calc((100vw - 30px) / 5.35), 58px); }
+    :root { --cw-base: clamp(50px, calc((100vw - 34px) / 5.35), 58px); }
     .face-up-cards { --cw-seat: calc(var(--cw-base) * .84); }
     .computer-area .face-up-cards { --cw-seat: calc(var(--cw-base) * .78); }
     .center-area { --cw-seat: calc(var(--cw-base) * 1.14); }
@@ -1944,7 +1962,7 @@ html {
     .player-area .seat-bar { min-height: 26px; }
     .anne-speech-lane { min-height: 54px; }
     .anne-speech-lane .anne-reaction {
-        max-width: calc(100vw - 18px);
+        max-width: calc(100% - 14px);
         font-size: 12px;
         line-height: 1.35;
         padding: 8px 10px 9px;
@@ -1991,7 +2009,9 @@ html {
 /* Tall portrait phones have more vertical room than the card row needs.
    Spend it on the cards rather than leaving a green gulf in the centre. */
 @media (max-width: 640px) and (min-height: 600px) {
-    :root { --cw-base: clamp(56px, calc((100vw - 20px) / 5.35), 72px); }
+    /* Keep a real gutter between the hand and the felt edge; the old formula
+       spent every available pixel on cards, so the outer frame met the phone. */
+    :root { --cw-base: clamp(56px, calc((100vw - 34px) / 5.35), 72px); }
     .face-up-cards { --cw-seat: calc(var(--cw-base) * .88); }
     .computer-area .face-up-cards { --cw-seat: calc(var(--cw-base) * .84); }
     .center-area { --cw-seat: calc(var(--cw-base) * 1.13); }
@@ -2160,7 +2180,7 @@ html {
     :root { --cw-base: 52px; }
     .center-area { --cw-seat: calc(var(--cw-base) * 1.06); }
     .anne-speech-lane { min-height: 48px; }
-    .anne-speech-lane .anne-reaction { max-width: calc(100vw - 12px); font-size: 11.5px; line-height: 1.3; padding: 6px 8px 7px; }
+    .anne-speech-lane .anne-reaction { font-size: 11.5px; line-height: 1.3; padding: 6px 8px 7px; }
     .computer-area .seat-bar { padding: 2px 4px; }
     .computer-area .anne-avatar { width: 32px; height: 32px; }
     .player-area .seat-bar { min-height: 24px; }
@@ -2235,4 +2255,57 @@ html {
         top: 48%;
         transform: translateY(-50%);
     }
+}
+
+/* =====================================================================
+   PHONE EDGE GUTTERS
+   The table frame is a 7px outer shadow. The old phone layout put the board
+   edge 4-8px from the screen, so that frame was clipped and Anne's note could
+   sit on the frame itself. Move side padding into margin: the card area keeps
+   its width, but the felt now has a visible gutter.
+   ===================================================================== */
+@media (max-width: 640px), (orientation: landscape) and (max-height: 560px) and (min-width: 641px) {
+    .game-board {
+        margin-left: 8px;
+        margin-right: 8px;
+        padding-left: 4px;
+        padding-right: 4px;
+    }
+}
+
+/* On a 568px-tall phone the gap above the felt is only 3px. The desktop-sized
+   outer shadow reached back over the score bar; a slimmer frame keeps the
+   bar clear while opening the side gutter further. */
+@media (max-width: 380px) and (max-height: 620px) {
+    .game-board {
+        box-shadow:
+            inset 0 0 0 1px rgba(247, 238, 218, .035),
+            inset 0 0 44px 8px rgba(0, 0, 0, .46),
+            0 0 0 1px #1a120c,
+            0 0 0 2px rgba(201, 163, 92, .22),
+            0 6px 16px rgba(0, 0, 0, .42);
+    }
+}
+
+/* The 390x664 Safari-toolbar viewport is too short for the tall-phone card
+   scale: the seat rows leave the centre less room than the trick needs, so
+   its trump chip and status overlap the cards. Keep the wider phone scale
+   slightly below the 390x844 table and compact the seat chrome instead. */
+@media (max-width: 640px) and (min-height: 621px) and (max-height: 700px) {
+    .game-board { padding-top: 5px; padding-bottom: 6px; gap: 3px; }
+    .computer-area { row-gap: 2px; }
+    .computer-area .anne-avatar { --aa-size: 44px; width: 44px; height: 44px; }
+    .computer-area .seat-bar { padding: 1px 4px; }
+    .computer-area .cards-label { display: none; }
+    .anne-speech-lane { min-height: 46px; }
+    .anne-speech-lane .anne-reaction { font-size: 11.5px; line-height: 1.3; padding: 5px 8px 6px; }
+    :root { --cw-base: clamp(52px, calc((100vw - 34px) / 5.8), 60px); }
+    .face-up-cards { --cw-seat: calc(var(--cw-base) * .86); }
+    .computer-area .face-up-cards { --cw-seat: calc(var(--cw-base) * .82); }
+    .center-area { --cw-seat: calc(var(--cw-base) * 1.08); }
+    .player-area { row-gap: 3px; }
+    .player-area .seat-cards { gap: 4px; }
+    .player-area .seat-bar { min-height: 22px; padding: 1px 4px; }
+    .trick-cards { padding: 0 8px; }
+    .game-status { min-height: 16px; font-size: 11.5px; }
 }

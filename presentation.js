@@ -67,9 +67,15 @@ const GameView = (() => {
     function raceAnim(promise, ms) {
         return new Promise((resolve) => {
             let done = false;
-            const finish = () => { if (!done) { done = true; resolve(); } };
+            let timer = null;
+            const finish = () => {
+                if (done) return;
+                done = true;
+                if (timer !== null) clearTimeout(timer);
+                resolve();
+            };
             promise.then(finish, finish);
-            setTimeout(finish, ms);
+            timer = setTimeout(finish, ms);
         });
     }
 
@@ -399,7 +405,7 @@ const GameView = (() => {
         const el = document.createElement('div');
         el.className = 'card';
         el.innerHTML = '<div class="card-lift"><div class="card-flip"><div class="card-face card-front"></div><div class="card-face card-back"></div></div></div>';
-        const e = { key, id: null, el, leaving: false, front: el.querySelector('.card-front'), flip: el.querySelector('.card-flip'), lift: el.querySelector('.card-lift') };
+        const e = { key, id: null, el, leaving: false, fx: null, front: el.querySelector('.card-front'), flip: el.querySelector('.card-flip'), lift: el.querySelector('.card-lift') };
         el.dataset.face = face;
         if (id) setIdentity(e, id);
         entries.set(key, e);
@@ -415,6 +421,7 @@ const GameView = (() => {
 
     function killFx(e) {
         if (!hasGsap) return;
+        if (e.fx) { e.fx.kill(); e.fx = null; }
         gsap.killTweensOf([e.el, e.lift, e.flip]);
         if (e.resolve) { e.resolve(); e.resolve = null; }
         e.el.classList.remove('flying');
@@ -428,19 +435,25 @@ const GameView = (() => {
     }
 
     // Move a card visually from rect r1 (where it was) to wherever it is now laid out (r2).
+    //
+    // Animate the card itself, not a proxy object. The old proxy tween survived
+    // `killTweensOf(e.el)`, so a re-render could clear a card and then the stale
+    // tween would write its old position back on the next frame. That produced a
+    // visible snap during fast deals and restarts. The timeline is tracked on the
+    // entry so cancellation stops the whole flight, not just its promise.
     function fly(e, r1, r2, o) {
         const el = e.el;
         const dx = r1.left - r2.left, dy = r1.top - r2.top, s = r2.width ? r1.width / r2.width : 1;
-        const p = { t: 0 };
         const lift = o.lift || 0, rot = o.rot || 0;
-        gsap.set(el, { transformOrigin: '0 0' });
-        const apply = () => {
-            const t = p.t, u = 1 - t;
-            gsap.set(el, { x: dx * u, y: dy * u - lift * 4 * t * u, scale: s + (1 - s) * t });
-            if (rot) gsap.set(e.lift, { rotation: rot * u });
-        };
-        apply();
+        const scale = motionScale();
+        const duration = (o.duration || 0.4) * scale;
+        const delay = (o.delay || 0) * scale;
+        const ease = o.ease || 'power2.inOut';
+
         el.classList.add('flying');
+        gsap.set(el, { transformOrigin: '0 0', x: dx, y: dy, scale: s });
+        gsap.set(e.lift, { rotation: rot });
+
         const promise = new Promise((resolve) => {
             const prevResolve = e.resolve;
             function finish() {
@@ -448,16 +461,27 @@ const GameView = (() => {
                 resolve();
             }
             e.resolve = finish;
-            const scale = motionScale();
-            gsap.to(p, {
-                t: 1, duration: (o.duration || 0.4) * scale, delay: (o.delay || 0) * scale, ease: o.ease || 'power2.inOut', onUpdate: apply,
+
+            const tl = gsap.timeline({
+                delay,
                 onComplete: () => {
+                    if (e.fx === tl) e.fx = null;
                     gsap.set(el, { clearProps: 'transform,transformOrigin' });
                     gsap.set(e.lift, { clearProps: 'transform' });
                     el.classList.remove('flying');
                     finish();
                 }
             });
+            e.fx = tl;
+            // Two transform-only legs preserve the arc while letting GSAP own
+            // the interpolation; the old code wrote every frame from JS.
+            tl.to(el, {
+                keyframes: [
+                    { x: dx * 0.52, y: dy * 0.52 - lift, scale: s + (1 - s) * 0.52, duration: duration * 0.46, ease: 'power2.out' },
+                    { x: 0, y: 0, scale: 1, duration: duration * 0.54, ease }
+                ]
+            }, 0);
+            if (rot) tl.to(e.lift, { rotation: 0, duration, ease: 'power2.inOut' }, 0);
             if (prevResolve) prevResolve();
         });
         track(promise, `fly ${e.key}`);
@@ -1259,6 +1283,7 @@ const GameView = (() => {
         showGameOver,
         resetForRestart,
         // Diagnostics only: lets tests tell a visual stall from a rule stall.
+        settle: whenIdle,
         pendingCount: () => pending.size,
         pendingLabels: () => [...pendingWhy.values()]
     };

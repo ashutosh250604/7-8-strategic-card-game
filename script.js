@@ -1458,17 +1458,32 @@ function continueAfterCoinToss() {
     }
     
     gameState.currentPlayer = gameState.lastTrumpSelector;
-    gameState.gamePhase = 'trump-selection';
-    
-    if (gameState.lastTrumpSelector === 'player') {
-        showTrumpSelection();
-    } else {
-        showStatus("Computer is selecting trump...");
-        runBeat('computer-trump', {}, selectComputerTrump);
-    }
-    
+    // Leave the phase at 'shuffling' while the opening five are in the air.
+    // The trump phase begins only when the sheet is actually ready to show.
+
+    // Render the opening five before the sheet opens, then let those cards
+    // finish flying. The trump sheet is translucent; opening it first put the
+    // hand in mid-air behind the decision instead of settled on the felt.
+    showStatus("Dealing the opening hand...");
     GameView.setNewRoundButton(false);
     updateDisplay();
+
+    const session = flowSession;
+    const beginTrump = () => {
+        if (session !== flowSession || gameState.gamePhase !== 'shuffling') return;
+        gameState.gamePhase = 'trump-selection';
+        updateDisplay();
+        if (gameState.lastTrumpSelector === 'player') {
+            showStatus("Your call: choose trump.");
+            showTrumpSelection();
+        } else {
+            showStatus("Computer is selecting trump...");
+            runBeat('computer-trump', {}, selectComputerTrump);
+        }
+    };
+
+    if (GameView.settle) GameView.settle().then(beginTrump);
+    else beginTrump();
 }
 
 // Coin Toss

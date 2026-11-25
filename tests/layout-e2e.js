@@ -175,9 +175,18 @@ const server = http.createServer((req, res) => {
         if (await page.$eval('#trump-selection-modal', (el) => getComputedStyle(el).display !== 'none').catch(() => false)) {
             await page.click('.trump-btn[data-suit="spades"]');
         }
-        await page.waitForFunction(() => GameEngine.state.gamePhase === 'playing' && document.querySelector('#player-hand .card, #player-faceup .card'), { timeout: 10000 });
-        // Wait for the last dealt card to land before measuring the table.
-        await page.waitForFunction(() => GameView.pendingCount() === 0, { timeout: 20000 }).catch(() => {});
+        // Measure a complete, resting opening hand: a 320px reload can enter
+        // the playing phase with only the first card rendered while the rest
+        // are still in flight.
+        await page.waitForFunction(
+            () => GameEngine.state.gamePhase === 'playing' &&
+                GameEngine.state.currentPlayer === 'player' &&
+                document.querySelectorAll('#player-hand .card').length >= 5 &&
+                GameView.pendingCount() === 0 &&
+                !document.querySelector('.card.flying'),
+            { timeout: 20000 }
+        );
+        await sleep(150);
     };
 
     const showResult = () => page.evaluate(() => {

@@ -805,7 +805,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
     outline-offset: 4px;
 }
 .slot > .card, .trick-slot > .card { position: absolute; inset: 0; }
-.card.flying { z-index: 40; pointer-events: none; }
+.card.flying { z-index: 40; pointer-events: none; will-change: transform; }
 .card.flying .card-lift { transition: none; }
 .card-lift, .card-flip { position: absolute; inset: 0; transform-style: preserve-3d; }
 .card-lift { transition: transform .18s var(--ease); }
@@ -937,7 +937,9 @@ button { font: inherit; color: inherit; cursor: pointer; }
     background: rgba(4, 3, 2, .72);
     backdrop-filter: blur(3px);
     -webkit-backdrop-filter: blur(3px);
+    animation: modal-veil-in .2s ease-out;
 }
+@keyframes modal-veil-in { from { opacity: 0; } to { opacity: 1; } }
 .modal-content {
     position: relative; width: min(94vw, 430px); max-height: 92dvh; overflow: auto;
     padding: 22px 24px 24px; border-radius: 20px;
@@ -1678,6 +1680,13 @@ html[data-motion="reduced"] *, html[data-motion="reduced"] *::before, html[data-
     .gameover-modal { padding-bottom: 18px; }
     .gameover-modal .result-actions { margin-top: 2px; }
     .anne-result { margin-bottom: 14px; }
+}
+
+/* The result card needs a few reclaimed pixels on a 390px-tall landscape
+   phone; the content itself stays the same, so the actions remain reachable. */
+@media (max-height: 430px) and (min-width: 641px) {
+    .gameover-modal { padding: 14px 18px 12px; }
+    .gameover-modal .modal-header { margin-bottom: 8px; padding-bottom: 8px; }
 }
 
 /* Mobile header: one row, no second-line orphan buttons. */

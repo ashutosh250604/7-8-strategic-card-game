@@ -137,15 +137,17 @@ fit without page scrolling, with every player card on screen. Screenshots go to
 node mobile-pass.js       # or: npm run test:mobile
 ```
 
-Emulates touch phones at 320x568, 360x800, 390x844 and 844x390. At 320 it taps the
-start flow and a card twice, proving that the first tap only selects and the second
-plays; the card row also changes its label to “tap again”. It stubs
-`navigator.vibrate`, instruments `AudioContext`, and confirms that the touch gesture
-creates the audio context. At every size it checks that the full table fits without
-scrolling, that each player card is on screen, that HUD controls are at least 36px
-and visible labels at least 10.5px, that the status row clears the trick tray, and
-that Anne's longest line stays inside the viewport. Screenshots go to `tests/out/`
-as `mobile-<width>x<height>.png`.
+Emulates touch phones at 320x568, 360x800, 390x664 (Safari toolbar), 390x844 and
+844x390. At 320 it taps the start flow and a card twice, proving that the first tap
+only selects and the second plays; the card row also changes its label to “tap
+again”. It stubs `navigator.vibrate`, instruments `AudioContext`, and confirms that
+the touch gesture creates the audio context. At every size it checks that the full
+table fits without scrolling, that each player card is on screen, that HUD controls
+are at least 36px, visible labels at least 10.5px and HUD labels are vertically
+centred, that the felt keeps a side gutter, that the trump chip clears Anne's card
+row and the status row clears the trick tray, and that Anne's longest line stays
+inside the viewport. Screenshots go to `tests/out/` as
+`mobile-<width>x<height>.png`.
 
 This is browser emulation, not a physical handset: speaker output, real vibration
 hardware and iOS Safari behavior still need a device check before release.

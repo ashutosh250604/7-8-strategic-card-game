@@ -327,6 +327,15 @@ function browserExecutable() {
     await page.waitForSelector('#trump-selection-modal', { visible: true, timeout: 20000 });
     await page.waitForSelector('#live-coach-trump:not([hidden])', { timeout: 5000 });
 
+    const openingDeal = await page.evaluate(() => ({
+        pending: GameView.pendingCount(),
+        flying: document.querySelectorAll('.card.flying').length,
+        status: document.getElementById('game-status').textContent.trim()
+    }));
+    console.log('opening deal before trump:', JSON.stringify(openingDeal));
+    if (openingDeal.pending || openingDeal.flying) bad('trump sheet opened before the opening deal settled');
+    if (!/choose trump/i.test(openingDeal.status)) bad('table status does not invite the trump choice');
+
     const coinCheck = await page.evaluate(() => {
         const coin = document.getElementById('coin');
         return {
@@ -375,6 +384,7 @@ function browserExecutable() {
     if (trumpCoach.trump !== null) bad('coach changed trump before the player chose');
     if (!/strongest suit|safest call/.test(trumpCoach.text)) bad('trump coach did not explain the recommendation');
     if (!/8 tricks/.test(trumpCoach.text) || !/7/.test(trumpCoach.text)) bad('trump coach did not teach the 8-vs-7 target');
+    await sleep(420); // let the veil finish before the visual evidence
     await shot('e2e-live-trump.png');
 
     for (const [w, h] of [[390, 844], [320, 568], [844, 390]]) {

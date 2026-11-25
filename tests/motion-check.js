@@ -63,6 +63,11 @@ const server = http.createServer((req, res) => {
         const errors = [];
         page.on('pageerror', (e) => errors.push(e.message));
         await page.evaluateOnNewDocument((mode) => {
+            // Every motion mode starts from a fresh table. Without this, the
+            // previous run's saved opening can hide the setup button on the
+            // next page in the shared browser profile.
+            localStorage.removeItem('78-match-v1');
+            localStorage.removeItem('78-tutorial-seen-v1');
             localStorage.setItem('78-settings-v3', JSON.stringify({
                 difficulty: 'hard', matchTarget: 3, sound: true, volume: 0.8, motion: mode, haptics: true, voice: false
             }));

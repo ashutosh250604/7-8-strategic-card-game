@@ -46,7 +46,7 @@ The current architecture separates:
 Treat this as the established architecture. Inspect the current implementation before relying on these descriptions; update this file if the architecture changes.
 
 - Keep gameplay rules independent of visual animation details.
-- Use the existing presentation beat/Promise mechanism for animation sequencing. `GameView.render()` emits `gameview:render`; UI-only listeners may read settled state after that event.
+- Use the existing presentation beat/Promise mechanism for animation sequencing. `GameView.render()` emits `gameview:render`; UI-only listeners may read settled state after that event. When a sheet is about to cover the table, wait for the opening deal to settle (`GameView.settle()`) before opening it.
 - Keep coaching read-only. It may label a card or suit, but it must never play, choose, or alter game state.
 - Cancel stale asynchronous work when a game restarts.
 - Preserve card identity and state consistency across renders.
@@ -79,7 +79,7 @@ Treat this as the established architecture. Inspect the current implementation b
 - Test browser behavior, restart, complete rounds, invalid plays, responsive layouts, and console errors as relevant.
 - Keep the launcher/tutorial/live-coach browser coverage in `tests/tutorial-e2e.js` (`npm run test:e2e`); it fails on console errors and checks first-run state, keyboard flow and the first live round.
 - Keep `tests/browser-smoke.js --full` for the complete animated match and rematch, and `tests/settings-e2e.js` (`npm run test:settings`) for preference persistence, target deferral, reduced motion and haptic fallbacks.
-- Keep `tests/mobile-pass.js` (`npm run test:mobile`) for the emulated touch path, audio unlock, haptics call path and the "tap again" selection cue. Layout changes must keep 320×568, 360×800, 390×664 (Safari toolbar viewport), 390×844 and 844×390 free of page scrolling, with the full phone hand visible and HUD controls at least 36px and labels at least 10.5px; do not solve fit by shrinking the 320 hand below 52×73.
+- Keep `tests/mobile-pass.js` (`npm run test:mobile`) for the emulated touch path, audio unlock, haptics call path and the "tap again" selection cue. Layout changes must keep 320×568, 360×800, 390×664 (Safari toolbar viewport), 390×844 and 844×390 free of page scrolling, with the full phone hand visible and HUD controls at least 36px and labels at least 10.5px; do not solve fit by shrinking the 320 hand below 52×73. Keep a visible felt side gutter (12px at 320, 14px at 360/390) and vertically centered HUD labels; `mobile-pass` asserts both.
 - Keep `tests/tutorial-e2e.js` and `tests/resume-e2e.js` covering the device-local match history, its eight-row cap, the totals strip and saved trump calls. Match history must stay local; do not add a server dependency for it.
 - Safari/WebKit checks use the dev-only Playwright probe under `tests/out/safari-check.js` (generated and git-ignored). Treat it as engine coverage, not an iOS hardware pass; Chromium touch emulation is not an Android hardware pass either.
 - Measure AI changes with `tests/sim/ai-match.js` and `tests/sim/ai-rules.js`; do not describe a difficulty change as stronger without a repeatable sample.

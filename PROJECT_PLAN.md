@@ -129,6 +129,78 @@ coverage is the WebKit engine on the desktop test host, not iOS hardware. Match
 history is local to one browser/device and intentionally capped at eight rows;
 the new totals cover only those stored matches, not all-time play.
 
+## Motion and Interaction Polish (November 23, 2026)
+
+- **Card flights are cancellable.** `GameView.fly` now runs one tracked GSAP
+timeline on the card element with transform-only keyframes. The previous
+version tweened a proxy object, which `killTweensOf(card)` could not stop; a
+fast re-render could clear a card and let its stale flight write the old
+position back on the next frame. The entry owns its timeline, so restarts and
+re-renders kill the whole flight. This removes per-frame `gsap.set` writes from
+card movement and fixes the visible snap on busy deals.
+- **The trump sheet waits for the opening hand.** The engine renders the five
+initial cards, leaves the phase at `shuffling` while they fly, then opens the
+trump phase only after `GameView.settle()`. The status changes from "Dealing the
+opening hand..." to "Your call: choose trump." instead of leaving the old
+shuffle line behind the translucent sheet. A restart cancels the pending
+opening through the existing flow session.
+- **Motion polish.** Modal veils fade in over the existing content rise; the
+Calm setting shortens both entrance durations. `will-change: transform` is
+applied only while a card is flying, and the shared chrome controls now have a
+small pointer-press beat. Short 390px-tall landscape results reclaim enough
+padding that Play Another Match, Settings and All Games remain fully visible.
+- **Compact sheet and harness.** The trump sheet no longer paints a desktop
+scrollbar over its right seam at 320–390px; its 1–4px rounding overflow was
+enough to show the scrollbar even though every choice fit. The motion suite
+now clears the saved table between modes, and the mobile suite waits for a
+resting player turn before measuring layout, so a computer card in flight can
+no longer create a false overlap.
+- **Verified:** `anim-check`, `motion-check`, `mobile-pass`, `tutorial-e2e`,
+  `layout-e2e`, `resume-e2e`, `ui-polish`, `settings-e2e` (clean rerun after one
+  random-path timeout), `browser-smoke` and `file-url`, all with 0 problems. The
+  browser smoke completed three real tricks and a restart with 0 flying cards
+  and 0 pending beats; the 844x390 result screenshot shows all actions in the
+  viewport. Physical iPhone/Android remains untested as above.
+
+## Phone Gutters and HUD Alignment (November 24, 2026)
+
+- **The felt has a real gutter.** `.game-board` gets 8px side margin at
+  ≤640px (and short landscape), trading back 4px of padding so the card area
+  keeps its width. The 7px outer frame no longer clips into the screen:
+  measured board edges are 12px at 320, 14px at 360/390, and 16px at 844×390.
+- **The 320px score bar stays clear.** The board starts 3px below the score bar,
+  but its 7px frame used to paint back over it. The short-phone frame is now
+  2px, keeping the bar edge visible and opening the side gutter further.
+- **Anne's note stays on the felt.** The speech lane caps the note at
+  `calc(100% - 14px)`; the long line measured 272px inside a 296px board at 320
+  and 330px inside 362px at 390.
+- **HUD labels are optically centered.** `.hud-btn` is now inline-flex centered
+  on both axes. RULES, NEW and both icon buttons share a centerline (≤2px
+  measured delta) while retaining 36–38px hit targets.
+- **More air on tall phones.** Card width changed from `(100vw - 20px) / 5.35`
+  to `(100vw - 34px) / 5.35`. Hand cards settle at 52×73 at 320, 61×85 at 360
+  and 67×93 at 390×844, still above the 52×73 floor.
+- **390×664 Safari-toolbar fit.** The taller-phone scale left the centre less
+  room than the trick needed, so the chip and status crossed the card rows. A
+  dedicated 621–700px block uses 60×84 hand cards and 52×72 face-up cards, a
+  44px portrait, a tighter speech lane and no redundant Anne face-up label.
+  The trump chip now ends 3px below her row and the status sits 15px below the
+  trick, with the 36px HUD controls and 14px side gutter intact.
+- **Harness:** `mobile-pass` asserts a ≥6px felt gutter, note containment,
+  HUD vertical centering, chip clearance and status clearance, and ignores
+  hidden notes or cards still in flight. Its coin choice retries only while
+  the button is still enabled, so a valid flip cannot double-fire; card
+  selection and play still use real touch, audio unlock and the haptics path.
+- **Verified:** `mobile-pass` 0 problems at 320×568, 360×800, 390×664,
+  390×844 and 844×390; `tutorial-e2e` 0 problems (trump sheet and coach at
+  three phone sizes, win/loss, history, settings). `layout-e2e` completed a
+  full run with 0 problems at 1440×900, 390×844, 320×568 and 844×390, and now
+  waits for a complete five-card player hand before measuring; the 320px
+  screenshot is no longer a mid-deal frame. Physical iPhone/Android, speaker,
+  vibration and safe-area remain untested.
+- **Next:** physical-handset verification of safe-area, speaker and haptics;
+  no new feature milestone is queued from this layout pass.
+
 ## Mobile Compact, Touch and Repo Audit (November 8, 2026)
 
 The final mobile/device pass and the pre-next-game audit are complete.
