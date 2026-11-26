@@ -40,6 +40,12 @@ The game should feel like a finished product, not a demo or a collection of unre
   probe at the three attachment sizes (322x659, 389x656, 417x650) measured a
   selected card and a played trick card with no row, label or rail overlap.
   Physical iOS/Android hardware remains untested.
+- **Live cache-busting:** the first production push had the new CSS but still
+  used the unversioned `theme.css` URL, so a phone that had cached the old
+  sheet kept showing the HARD chip and the old selected-card lift. Both pages
+  now request `theme.css?v=5cf2965b`; the versioned game URL forces a fresh
+  document as well. `tests/file-url.js` strips the query before asserting the
+  stylesheet list, and the versioned stylesheet still applies from `file://`.
 
 ## Previous Pass - Tabletop Refinement (October 2026)
 

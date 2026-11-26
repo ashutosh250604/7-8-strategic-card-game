@@ -51,7 +51,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
     await open('index.html');
     const home = await page.evaluate(() => ({
-        sheets: [...document.styleSheets].map((s) => (s.href || '').split('/').pop()).filter(Boolean),
+        sheets: [...document.styleSheets].map((s) => (s.href || '').split('/').pop().split('?')[0]).filter(Boolean),
         titleFont: getComputedStyle(document.getElementById('hero-title')).fontFamily,
         bodyBg: getComputedStyle(document.body).backgroundImage,
         avatar: !!(document.querySelector('.hero-host-avatar .aa-photo')),
@@ -68,7 +68,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     await page.click('#start-game');
     await sleep(500);
     const game = await page.evaluate(() => ({
-        sheets: [...document.styleSheets].map((s) => (s.href || '').split('/').pop()).filter(Boolean),
+        sheets: [...document.styleSheets].map((s) => (s.href || '').split('/').pop().split('?')[0]).filter(Boolean),
         bodyBg: getComputedStyle(document.body).backgroundImage,
         titleFont: getComputedStyle(document.querySelector('.start-title')).fontFamily,
         audio: window.GameAudio && window.GameAudio.isSupported(),
