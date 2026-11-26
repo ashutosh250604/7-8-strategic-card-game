@@ -40,7 +40,7 @@ playing without a lobby or an account.
 - Live first-round coaching after the tour: a recommendation from your real hand, then your first real follow-suit decision
 - **Rules** in the game HUD (Settings on phones) and a **Deal the cards** start (no lobby, no account)
 - Game log to track moves, safe restart confirmation, keyboard play and an in-app Calm mode
-- Works on mobile: the whole table fits 320×568, 360×800, 390×664, 390×844 and 844×390 without page scrolling. Cards are 52–69px wide, HUD controls are 36–38px, labels stay at 10.5px or larger, and a first tap raises a card with an in-place “tap again” cue. On phones the trump sheet is anchored above the hand, so all five cards stay visible while choosing
+- Works on mobile: the whole table fits 320×568, 360×800, 390×664, 390×844 and 844×390 without page scrolling. Cards are 52–66px wide, HUD controls are 36–42px, labels stay at 10.5px or larger, and a first tap selects and highlights a card with an in-place “tap again” cue. On phones the trump sheet is anchored above the hand, so all five cards stay visible while choosing
 
 ## Collection roadmap
 

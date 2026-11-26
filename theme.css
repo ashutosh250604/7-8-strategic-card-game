@@ -2309,3 +2309,82 @@ html {
     .trick-cards { padding: 0 8px; }
     .game-status { min-height: 16px; font-size: 11.5px; }
 }
+
+/* =====================================================================
+   PHONE CONTROL + CARD SEPARATION PASS
+   On a real phone the decorative difficulty label was rendering as a large
+   bordered control, squeezing Rules and New while the real buttons had
+   uneven edges. It is not clickable, so it leaves the phone HUD. The card
+   rows also ran within a few pixels of the felt and of each other; a slightly
+   smaller card with a real seam and clear air above the player rail keeps
+   shadows from reading as overlap. Desktop and landscape are untouched.
+   ===================================================================== */
+.difficulty-indicator { box-shadow: none; }
+
+@media (max-width: 640px) {
+    .difficulty-indicator { display: none; }
+
+    .hud-right { gap: 6px; }
+    .hud-btn {
+        height: 42px;
+        min-height: 42px;
+        padding: 0 12px;
+        border-color: var(--line-soft);
+        background: rgba(0, 0, 0, .18);
+        font-size: 11.5px;
+    }
+    .hud-icon { width: 44px; min-width: 44px; font-size: 16px; }
+    .hud-rules { border-color: var(--line-soft); }
+    .mute-btn.is-muted { border-color: var(--line-soft); }
+    .hud-brand { justify-self: start; }
+    .brand-mark { width: 42px; height: 42px; font-size: 13px; }
+    .score-board { min-height: 40px; }
+
+    :root { --cw-base: clamp(52px, calc((100vw - 58px) / 5.35), 66px); }
+    .player-hand .cards-container,
+    .face-up-cards .cards-container { gap: 5px; }
+    .player-area .seat-cards { gap: 8px; }
+    .player-area .card-area { gap: 4px; }
+    .player-area .seat-bar { margin-top: 4px; min-height: 26px; }
+    /* The desktop lift is a third of a card. On a phone that is taller than
+       the label gap above the hand, so a selected card covered "Your hand".
+       The gold ring carries selection; 1px of lift and a compact shadow keep
+       the card inside its own row instead of painting over the label/rail. */
+    .card.selected .card-lift { transform: translateY(-1px) scale(1.01); }
+    .card.selected .card-front {
+        box-shadow: 0 0 0 2px var(--gold-bright), 0 3px 8px rgba(0, 0, 0, .38);
+    }
+    .face-up-cards { --cw-seat: calc(var(--cw-base) * .86); }
+    .computer-area .face-up-cards { --cw-seat: calc(var(--cw-base) * .82); }
+}
+
+/* The Safari-toolbar viewport is shorter; use the height for readable cards
+   but keep a 3-4px rail gap and compact row spacing. */
+@media (max-width: 640px) and (min-height: 621px) and (max-height: 700px) {
+    :root { --cw-base: clamp(52px, calc((100vw - 68px) / 5.8), 58px); }
+    .player-area .seat-cards { gap: 6px; }
+    .player-area .card-area { gap: 4px; }
+    .player-area .seat-bar { margin-top: 3px; min-height: 26px; }
+    .face-up-cards { --cw-seat: calc(var(--cw-base) * .86); }
+    .computer-area .face-up-cards { --cw-seat: calc(var(--cw-base) * .82); }
+    .center-area { --cw-seat: calc(var(--cw-base) * 1.08); }
+}
+
+@media (max-width: 640px) and (max-height: 600px) {
+    :root { --cw-base: clamp(50px, calc((100vw - 46px) / 5.35), 58px); }
+}
+
+/* 320x568 keeps its proven compact controls and card size. */
+@media (max-width: 380px) and (max-height: 620px) {
+    :root { --cw-base: 52px; }
+    .hud-right { gap: 4px; }
+    .hud-btn { height: 36px; min-height: 36px; padding: 0 8px; font-size: 10.5px; }
+    .hud-icon { width: 36px; min-width: 36px; font-size: 15px; }
+    .brand-mark { width: 32px; height: 32px; font-size: 11.5px; }
+    .score-board { min-height: 32px; }
+    .player-hand .cards-container,
+    .face-up-cards .cards-container { gap: 4px; }
+    .player-area .seat-cards { gap: 3px; }
+    .player-area .card-area { gap: 2px; }
+    .player-area .seat-bar { margin-top: 0; min-height: 18px; }
+}

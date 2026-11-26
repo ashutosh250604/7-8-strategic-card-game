@@ -17,6 +17,30 @@ The game should feel like a finished product, not a demo or a collection of unre
 - Some previous experimental files may exist in `_archive/abandoned-attempt/`; inspect before touching.
 - Phase 2 work may already exist. Inspect the current working tree and recent changes before deciding what remains.
 
+## Phone Card Separation and HUD Controls (November 25, 2026)
+
+- **The phone HUD is four real controls.** The decorative difficulty chip was
+  rendering as a large bordered button below 640px, taking ~69px from Rules and
+  New. It is now hidden there (difficulty remains in Settings and Anne's rail),
+  and Rules, New, sound and settings share one visible 42px treatment with a
+  44px icon width. The 320x568 layout keeps its proven 36px controls.
+- **Cards have seams and gutter again.** The old phone scale left 3px seams and
+  put the hand edge on the felt frame. The tall-phone hand is now 62x87 at
+  390x844, the Safari-toolbar hand is 56x78 at 390x664, and the 320/322px hand
+  stays at 52x73. Seams are 5px (4px at 320), with at least 6px between the hand
+  and the player rail.
+- **Selection no longer crosses rows.** The desktop selected-card lift is a
+  third of a card, which is taller than the 4px label gap on a phone. Phone
+  selection is now a 1px lift, a 2% size pop and the gold ring, with a compact
+  shadow; the card stays inside its own row. A settled trick card also clears
+  both player rows at 322x659, 389x656 and 417x650.
+- **Verified:** `mobile-pass` 0 problems at 320x568, 360x800, 390x664, 390x844
+  and 844x390; WebKit full flows 0 problems at 390x664 and 390x844 (post-play
+  screenshot skipped because headless WebKit hangs on that capture). A dev
+  probe at the three attachment sizes (322x659, 389x656, 417x650) measured a
+  selected card and a played trick card with no row, label or rail overlap.
+  Physical iOS/Android hardware remains untested.
+
 ## Previous Pass - Tabletop Refinement (October 2026)
 
 The visual layer was rebuilt around a dark walnut and deep-felt table with warm
