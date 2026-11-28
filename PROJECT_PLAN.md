@@ -53,17 +53,24 @@ The game should feel like a finished product, not a demo or a collection of unre
   `https://7-8-strategic-card-game.vercel.app/`; the Freebuff preview and its
   Worker are not the deployment the player uses.
 - **The document says which build it is.** The start panel carries
-  `Build 2026.11.27-2` under the actions, and the same stamp sits at the top of
+  `Build 2026.11.28-1` under the actions, and the same stamp sits at the top of
   Settings so a restored match can be identified without starting a new one.
   The game page also exposes it as `<meta name="build">`.
 - **A cached sheet cannot survive.** `theme.css` is requested with its content
-  hash (`v=5f8eab34`), and `vercel.json` sends
+  hash (`v=78f7517a`), and `vercel.json` sends
   `Cache-Control: no-store, max-age=0` for the home page, HTML documents, the
   game route and every CSS file. JavaScript keeps its ETag and revalidates.
+- **Short desktops compact themselves.** At 1081px wide and 860px tall or
+  less, Anne's face-down scenery hand is hidden and the trick strip moves
+  beside the oval, so `TRICK 1 OF 15` and the trump no longer cross her
+  face-up row. Taller desktops and tablets keep the full seat.
 - **Local verification:** the setup with the stamp fits at 320x568, 360x800,
   390x664 and 393x873 with no page scrolling; Settings shows the stamp at the
   top; `file://` still loads the current sheets. A deploy-worker unit check
-  confirms the no-store/validator policy separately from Vercel.
+  confirms the no-store/validator policy separately from Vercel. The playing
+  table at 1081x800, 1200x800, 1280x800, 1366x768 and 1440x900 reports no
+  card/label/metadata overlap and no console errors; the 360x800 phone table
+  keeps its full meta and a 10px hand-to-rail gap.
 
 ## Previous Pass - Tabletop Refinement (October 2026)
 
