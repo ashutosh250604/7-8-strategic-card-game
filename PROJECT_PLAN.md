@@ -47,6 +47,24 @@ The game should feel like a finished product, not a demo or a collection of unre
   document as well. `tests/file-url.js` strips the query before asserting the
   stylesheet list, and the versioned stylesheet still applies from `file://`.
 
+## Build Marker and Cache-Proof Delivery (November 28, 2026)
+
+- **Vercel is the live target.** The game is served at
+  `https://7-8-strategic-card-game.vercel.app/`; the Freebuff preview and its
+  Worker are not the deployment the player uses.
+- **The document says which build it is.** The start panel carries
+  `Build 2026.11.27-2` under the actions, and the same stamp sits at the top of
+  Settings so a restored match can be identified without starting a new one.
+  The game page also exposes it as `<meta name="build">`.
+- **A cached sheet cannot survive.** `theme.css` is requested with its content
+  hash (`v=5f8eab34`), and `vercel.json` sends
+  `Cache-Control: no-store, max-age=0` for the home page, HTML documents, the
+  game route and every CSS file. JavaScript keeps its ETag and revalidates.
+- **Local verification:** the setup with the stamp fits at 320x568, 360x800,
+  390x664 and 393x873 with no page scrolling; Settings shows the stamp at the
+  top; `file://` still loads the current sheets. A deploy-worker unit check
+  confirms the no-store/validator policy separately from Vercel.
+
 ## Previous Pass - Tabletop Refinement (October 2026)
 
 The visual layer was rebuilt around a dark walnut and deep-felt table with warm
