@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gin Rummy · The Card Table</title>
+    <meta name="theme-color" content="#080605">
+    <meta name="build" content="2026.12.01-2">
+    <link rel="apple-touch-icon" sizes="180x180" href="../../assets/apple-touch-icon.png?v=2026.12.01">
+    <link rel="icon" type="image/png" sizes="32x32" href="../../assets/favicon-32x32.png?v=2026.12.01">
+    <link rel="icon" type="image/png" sizes="16x16" href="../../assets/favicon-16x16.png?v=2026.12.01">
+    <link rel="shortcut icon" href="../../assets/favicon.ico?v=2026.12.01">
+    <script>
+      // Install metadata is HTTP(S)-only; a file:// fetch would only log a CORS error.
+      if (location.protocol !== 'file:') {
+        const manifest = document.createElement('link');
+        manifest.rel = 'manifest';
+        manifest.href = '../../assets/home.webmanifest';
+        document.head.appendChild(manifest);
+      }
+    </script>
+    <link rel="stylesheet" href="../../fonts.css">
+    <!-- Loaded before the first paint so the chosen deck cannot flash. -->
+    <script src="../../profile.js"></script>
+    <link rel="stylesheet" href="gin.css?v=3">
+</head>
+<body>
+    <div class="g-app">
+        <header class="g-header">
+            <a class="g-brand" href="../../index.html" aria-label="Back to all games">
+                <span class="g-brand-mark" aria-hidden="true">G</span>
+                <span class="g-brand-text">
+                    <b>Gin Rummy</b>
+                    <small>Draw · meld · knock</small>
+                </span>
+            </a>
+            <div class="g-round" role="status" aria-label="Round and scores">
+                <small id="g-round-label">Ready</small>
+                <b id="g-score-label">You 0 · Anne 0</b>
+                <em>first to 100</em>
+            </div>
+            <div class="g-actions">
+                <button id="g-sound" class="g-icon" type="button" aria-label="Mute sound" aria-pressed="false" title="Mute sound">&#9834;</button>
+                <button id="g-rules" class="g-btn" type="button">Rules</button>
+                <button id="g-new" class="g-btn" type="button">New</button>
+            </div>
+        </header>
+
+        <main id="g-board" class="g-board">
+            <section class="g-seat g-top" data-seat="1" aria-label="Anne's seat">
+                <span class="g-seat-avatar" data-avatar aria-hidden="true">A</span>
+                <span class="g-seat-copy">
+                    <b class="g-seat-name" data-name>Anne</b>
+                    <span class="g-seat-meta" data-meta>0 points</span>
+                </span>
+                <span class="g-opp-hand" data-backs aria-hidden="true"></span>
+                <span class="g-seat-count" data-count aria-hidden="true">10</span>
+            </section>
+
+            <section class="g-center" aria-label="The table">
+                <div class="g-center-meta">
+                    <span id="g-phase-chip" class="g-chip">Ready</span>
+                    <span id="g-deadwood-chip" class="g-chip">First to 100</span>
+                </div>
+
+                <div class="g-piles">
+                    <button id="g-stock-pile" class="g-pile" type="button" aria-label="Draw from the stock">
+                        <span class="g-pile-label">Stock</span>
+                        <span class="g-card g-card--pile" aria-hidden="true"><span class="g-back"></span></span>
+                        <span id="g-stock-count" class="g-pile-count">31</span>
+                    </button>
+                    <span class="g-pile-or" aria-hidden="true">or</span>
+                    <button id="g-discard-pile" class="g-pile" type="button" aria-label="Take the top discard">
+                        <span class="g-pile-label">Discard</span>
+                        <span id="g-discard-slot" class="g-discard-slot" aria-hidden="true"></span>
+                        <span id="g-discard-count" class="g-pile-count">1</span>
+                    </button>
+                </div>
+
+                <div class="g-actions-panel">
+                    <p id="g-hint" class="g-hint">Deal the cards to begin.</p>
+                    <div id="g-draw-actions" class="g-action-row" hidden>
+                        <button id="g-take" class="g-primary" type="button">Take the discard</button>
+                        <button id="g-draw-stock" class="g-btn" type="button">Draw stock</button>
+                    </div>
+                    <div id="g-discard-actions" class="g-action-row" hidden>
+                        <button id="g-discard" class="g-primary" type="button" disabled>Discard</button>
+                        <button id="g-knock" class="g-knock" type="button" disabled>Knock</button>
+                    </div>
+                </div>
+
+                <div id="g-status" class="g-status" role="status" aria-live="polite">Deal the cards to begin.</div>
+            </section>
+
+            <section class="g-bottom" aria-label="Your hand">
+                <div class="g-player-line">
+                    <span class="g-seat-avatar g-you-avatar" aria-hidden="true">Y</span>
+                    <b id="g-player-name">You</b>
+                    <span id="g-player-score">0 points</span>
+                    <span id="g-player-deadwood" class="g-chip">10 cards</span>
+                    <span id="g-player-turn" class="g-player-turn" hidden>Your turn</span>
+                </div>
+                <div id="g-hand" class="g-hand" role="group" aria-label="Your cards"></div>
+            </section>
+
+            <section id="g-start" class="g-start" aria-labelledby="g-start-title">
+                <div class="g-start-inner">
+                    <p class="g-eyebrow">Two at the table</p>
+                    <h1 id="g-start-title">Gin <i>Rummy</i></h1>
+                    <p class="g-start-copy">Build runs and sets, draw what you need, and knock before the deadwood piles up. Gin is worth the wait.</p>
+                    <ul class="g-facts" aria-label="Game facts">
+                        <li>52 cards</li>
+                        <li>2 players</li>
+                        <li>First to 100</li>
+                    </ul>
+                    <div class="g-start-actions">
+                        <button id="g-deal" class="g-primary" type="button">Deal the cards</button>
+                        <button id="g-start-rules" class="g-text" type="button">How to play</button>
+                    </div>
+                    <p class="g-build">Build 2026.12.01-2</p>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <div id="g-rules-modal" class="g-modal" style="display: none;">
+        <div class="g-modal-panel g-rules-panel" role="dialog" aria-modal="true" aria-labelledby="g-rules-title">
+            <div class="g-modal-head">
+                <div>
+                    <p class="g-eyebrow">How to play</p>
+                    <h2 id="g-rules-title">Gin Rummy</h2>
+                </div>
+                <button id="g-rules-close" class="g-close" type="button" aria-label="Close rules">&times;</button>
+            </div>
+            <div class="g-rules-body">
+                <h3>The hand</h3>
+                <p>Two players, one 52-card deck, ten cards each. The rest is the stock; one card is turned up to start the discard pile.</p>
+                <h3>Your turn</h3>
+                <p>Take the top discard or draw from the stock. Then discard one card. The turn passes. The first player to reach 100 points wins the match.</p>
+                <h3>Melds</h3>
+                <ul>
+                    <li>A <b>set</b> is three or four cards of the same rank.</li>
+                    <li>A <b>run</b> is three or more consecutive cards of one suit. Ace is low only.</li>
+                    <li>Cards not in a meld are <b>deadwood</b>. Face cards count 10, an ace 1.</li>
+                </ul>
+                <h3>Knocking</h3>
+                <p>After drawing, you may knock if discarding one card leaves you with 10 deadwood or less. The knocker lays out their melds. The defender may lay off cards onto those melds, then both deadwood totals are compared.</p>
+                <p>If the defender has the same or less deadwood, they <b>undercut</b>: they score 25 plus the difference. Otherwise the knocker scores the difference.</p>
+                <h3>Gin</h3>
+                <p>If all ten cards are melded, it is gin: 25 bonus plus the defender's deadwood. Gin is the biggest hand at the table.</p>
+                <h3>What to watch</h3>
+                <p>The discard pile is public information. Do not hand Anne the card that completes her run. A safe knock at four is often better than a greedy wait for gin.</p>
+            </div>
+        </div>
+    </div>
+
+    <div id="g-result-modal" class="g-modal" style="display: none;">
+        <div class="g-modal-panel g-result-panel" role="dialog" aria-modal="true" aria-labelledby="g-result-title">
+            <p class="g-eyebrow" id="g-result-kicker">Hand complete</p>
+            <h2 id="g-result-title">The hand is scored</h2>
+            <p id="g-result-copy" class="g-result-copy"></p>
+            <div id="g-result-scores" class="g-result-scores"></div>
+            <div id="g-result-melds" class="g-result-melds"></div>
+            <div class="g-modal-actions">
+                <button id="g-result-next" class="g-primary" type="button">Next hand</button>
+                <a class="g-text g-all-games" href="../../index.html">All games</a>
+            </div>
+        </div>
+    </div>
+
+    <div id="g-confirm-modal" class="g-modal" style="display: none;">
+        <div class="g-modal-panel g-confirm-panel" role="dialog" aria-modal="true" aria-labelledby="g-confirm-title">
+            <p class="g-eyebrow">Before you leave</p>
+            <h2 id="g-confirm-title">Start a new match?</h2>
+            <p class="g-confirm-copy">The current scores will be cleared. This cannot be undone.</p>
+            <div class="g-modal-actions">
+                <button id="g-confirm-cancel" class="g-btn" type="button">Keep playing</button>
+                <button id="g-confirm-accept" class="g-primary" type="button">Start new match</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="g-toast" class="g-toast" role="alert" aria-live="assertive"></div>
+
+    <script src="../../assets/audio/manifest.js"></script>
+    <script src="../../settings.js"></script>
+    <script src="../../audio.js"></script>
+    <script src="gin-engine.js"></script>
+    <script src="gin.js"></script>
+</body>
+</html>

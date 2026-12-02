@@ -25,7 +25,19 @@ function mulberry32(seed) {
 const settle = () => new Promise((r) => setImmediate(r));
 
 function createEngine(rng) {
-    const box = { console, __rng: rng, setTimeout, clearTimeout, __h: { illegal: [], selections: 0, rounds: 0 } };
+    const box = {
+        console,
+        __rng: rng,
+        setTimeout,
+        clearTimeout,
+        __h: { illegal: [], selections: 0, rounds: 0 },
+        // script.js registers save/resume listeners at load; the sim never
+        // needs a real DOM.
+        document: { addEventListener() {}, removeEventListener() {}, visibilityState: 'visible' },
+        localStorage: { getItem: () => null, setItem() {}, removeItem() {} },
+        addEventListener() {}, removeEventListener() {}
+    };
+    box.window = box;
     const ctx = vm.createContext(box);
     vm.runInContext(`
       const GameView = { beat: () => Promise.resolve(), log(){}, clearLog(){}, status(){}, thinking(){}, render(){},

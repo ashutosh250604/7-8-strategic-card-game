@@ -24,6 +24,7 @@ function initializeUI() {
     let rulesOrigin = null;
     let confirmReturnFocus = null;
     let historyOrigin = null;
+    let historyFromSettings = false;
 
     const focusSoon = (el) => {
         if (!el) return;
@@ -479,6 +480,7 @@ function initializeUI() {
     function openHistory(origin) {
         if (!historyModal) return;
         historyOrigin = origin || $('settings-match-history');
+        historyFromSettings = !!(settingsModal && settingsModal.style.display !== 'none');
         if (settingsModal) settingsModal.style.display = 'none';
         if (window.MatchHistory) window.MatchHistory.render($('match-history-list'), $('match-history-stats'));
         historyModal.style.display = 'flex';
@@ -488,13 +490,14 @@ function initializeUI() {
     function closeHistory() {
         if (!historyModal) return;
         historyModal.style.display = 'none';
-        if (settingsModal) {
+        if (historyFromSettings && settingsModal) {
             settingsModal.style.display = 'flex';
             focusSoon($('settings-match-history'));
         } else if (historyOrigin && historyOrigin.isConnected) {
             focusSoon(historyOrigin);
         }
         historyOrigin = null;
+        historyFromSettings = false;
     }
 
     if (settingsGameLog) settingsGameLog.onclick = openLog;
@@ -563,6 +566,11 @@ function initializeUI() {
             focusSoon(selectTrumpBtn);
         }
     });
+
+    // The lounge owns its own sheets; expose the existing settings and history
+    // entry points so the profile can open the recent-match view without a
+    // second implementation of that sheet.
+    window.TableUI = { openSettings, closeSettings, openHistory };
 
     ensurePreferences();
     // Restore after preferences so the current difficulty and pending match

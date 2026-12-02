@@ -17,6 +17,87 @@ The game should feel like a finished product, not a demo or a collection of unre
 - Some previous experimental files may exist in `_archive/abandoned-attempt/`; inspect before touching.
 - Phase 2 work may already exist. Inspect the current working tree and recent changes before deciding what remains.
 
+## Gin Rummy - Two-Seat Draw & Discard (December 1, 2026)
+
+- **Playable.** The collection's third live table is `games/gin-rummy/`. It is a
+  complete player-vs-Anne Gin Rummy game, match to 100, on its own two-seat
+  table. The collection now reads 3 ready / 4 in the works.
+- **Rules.** A 52-card deck, ten cards each, stock and discard, draw-or-take,
+  then discard. Sets are three or four of a rank; runs are three or more
+  consecutive cards of one suit with ace low only. The engine searches melds and
+  deadwood, allows a knock at ten or less after discarding, awards gin and
+  undercuts, applies layoffs, ends a hand on stock exhaustion, and carries
+  scores across hands until one player reaches 100.
+- **AI.** Anne chooses between the discard and stock from her own hand and the
+  public discard, then discards toward her best meld or knocks when the engine's
+  search says the hand is eligible. The greedy heuristic is deliberately
+  readable; the full-match test proves the loop finishes, not that Anne is a
+  tournament-strength opponent.
+- **Table.** One opponent seat with score, hand count and card backs; a central
+  stock/discard pair with live counts; a draw row, a select-then-discard hand, a
+  knock button that previews the selected deadwood, and a status line. The knock
+  and match sheets show the scores, the knocker's melds, layoffs, deadwood and
+  the next action. The equipped profile deck still repaints felt, rail, back and
+  card stock; sound, haptics and reduced motion use the shared layers.
+- **Session shape.** Local to the tab. The player deals, the first hand starts
+  with the human, the next hand alternates the starter, and New asks before
+  clearing the match. No wallet award, saved match history, account or network
+  mode was added. The page boots from `file://` as a folder game.
+- **Verified.** `tests/gin-rules.js` 37/37 (deck, meld search, deadwood, runs,
+  layoffs, draw/discard, knock, gin, undercut, stock exhaustion, target scoring
+  and a full AI match); `tests/gin-browser.js` 39/39 (deal, take/draw, select,
+  discard, AI turn return, 320x568 / 390x844 / 1440x900 fit, knock and match
+  results, next hand, rematch, rules, `file://` boot, no console or request
+  errors). The launcher suite is rerun after the live-tile count change.
+- **Icons.** The supplied crown, cards and chips artwork now supplies the
+  favicon (16/32/ICO), 180px Apple touch icon, 192/512 installation icons and a
+  512px maskable Android icon. Both web manifests carry the versioned icon URLs,
+  and the homepage plus every live table use the same artwork.
+- **Honest limits.** Headless Edge emulation, not a physical-phone pass; touch,
+  speaker and vibration remain unverified. Anne shares one heuristic, the table
+  is player-vs-AI only, and installed-app icon refresh depends on the browser
+  re-reading the manifest (an existing home-screen shortcut may need removing
+  and re-adding).
+- **Next milestone:** the table-feel pass, then local pass-and-play, then the
+  approved P2P room-code friend mode. The two-seat foundation is now proven by
+  Gin Rummy and the four-seat foundation by Kaali Ki Begum.
+
+## Kaali Ki Begum - Four-Seat Hearts (November 30, 2026)
+
+- **Playable.** The collection's second live table is `games/kaali-ki-begum/`.
+  It is a complete four-player Hearts game with a local player and three AI
+  seats (Mala, Nikhil and Grace). The tile is a live link. At that point the
+  collection read 2 ready / 5 in the works; Gin Rummy is now the third live
+  table (see the section above).
+- **Rules.** A 52-card deck, thirteen cards each, passing left/right/across/hold,
+  the 2C lead, follow-suit, hearts broken, QS worth 13, shooting the moon, and a
+  match to 100 where the lowest total wins. The first trick blocks hearts and QS
+  unless the hand is forced. The AI only reads public information and its pass
+  choice protects the 2C while shedding QS and high danger cards.
+- **Table.** Four seat badges with avatar, name, points and hand count; the
+  active seat gets a gold ring. A central trick diamond, a hearts-broken chip,
+  a 13-card overlapping hand, a pass bar, a rules sheet, and round/match result
+  sheets. The equipped profile deck repaints the felt, card back and card stock
+  through the same `html[data-deck]` variables as 7-8; the player's profile name
+  fills the bottom seat. Sound, haptics and reduced motion use the shared
+  settings and audio layers.
+- **Session shape.** The page owns no wallet or global match history yet. A
+  match is local to the tab, starts when the player deals, and can be restarted
+  with the New confirmation. No account, network or backend was added.
+- **Verified.** `tests/kaali-rules.js` 39/39 (deal, passing rotations, follow
+  suit, first-trick restrictions, QS, hearts broken, moon, target, illegal
+  moves, and a full AI match); `tests/kaali-browser.js` 32/32 (deal, three-card
+  pass, legal play, 320x568 / 390x844 / 1440x900 fit, round and match result,
+  rematch, rules, no console or request errors). The launcher suite
+  `tutorial-e2e` was rerun clean with the new tile counts; the remaining 7-8
+  suites were not touched by this additive page.
+- **Honest limits.** This is headless Edge emulation, not a physical-phone pass;
+  speaker, vibration and real touch remain unverified. The three AI seats share
+  one heuristic, and the table has no pass-and-play or friend mode yet.
+- **Next milestone after Kaali:** Gin Rummy, now live at
+  `games/gin-rummy/` (see the section above). The roadmap's pass-and-play, P2P
+  room codes and table-feel pass follow it.
+
 ## Phone Card Separation and HUD Controls (November 25, 2026)
 
 - **The phone HUD is four real controls.** The decorative difficulty chip was
@@ -71,6 +152,63 @@ The game should feel like a finished product, not a demo or a collection of unre
   table at 1081x800, 1200x800, 1280x800, 1366x768 and 1440x900 reports no
   card/label/metadata overlap and no console errors; the 360x800 phone table
   keeps its full meta and a 10px hand-to-rail gap.
+
+## Profile, Coins and Store (November 29, 2026)
+
+- **The local profile exists.** `profile.js` owns `78-profile-v1`: display name
+  (1-16 characters, sanitised), all-time matches, wins, losses, win rate,
+  current and best streak, trump calls, coins earned, balance, owned decks and
+  the equipped deck. On first load it seeds the all-time counters from the
+  existing eight-match history once; old wins do not mint coins.
+- **Coins are earned, never bought.** A win pays Easy 60, Medium 100 or Hard
+  160, plus first-to-5 +40 or first-to-7 +80, first win of the day +40, and
+  every third consecutive win +30. Each match has an id, and the wallet rejects
+  a repeated id, so a re-render or a repeated `checkGameEnd()` cannot pay twice.
+  Losses, restarts, abandoned matches and the tutorial pay nothing.
+- **The result card now pays visibly.** A win shows `+140 coins · 190 total`
+  with the breakdown (for example `Medium 100 · first win today +40`), a short
+  count-up, the coin sound and haptics; reduced motion shows the final number
+  immediately. A loss hides the line.
+- **Five cosmetic decks.** Classic Ivory is free and always owned. Midnight
+  Emerald 450, Rosewood 700, Monsoon Blue 950 and Royal Marigold 1,200 are
+  bought with coins. The store is reachable from the start panel, Settings and
+  the profile. Each card shows a real miniature card back and face sample;
+  buying is two taps (confirm, then buy), an unaffordable deck names the exact
+  shortfall, and buying equips it. A purchased deck can be swapped back at any
+  time; the choice persists.
+- **Themes change the room, never the rules.** The equipped deck sets
+  `html[data-deck]`; `theme.css` reads that to repaint the felt, rail, card
+  back and card stock through variables. Ranks, suits, targets, scoring and AI
+  are untouched, and Classic Ivory remains a complete table at zero coins.
+- **New sheets.** Profile (all-time stats, name editing, equipped deck, coins,
+  match-history link) and Deck store. Both use the existing sheet language and
+  fit 320x568, 390x664, 390x844 and 1440x900 without page overflow; the store
+  grid scrolls internally on the shortest phone. `file://` works when storage
+  is available and degrades to defaults when it is not.
+- **Collection entries.** Kaali Ki Begum and Gin Rummy are now live (see the
+  sections above); 3–2–5, Coat & Shuffle, Kachuful and Seep remain marked
+  In development or Planned, with honest copy.
+- **Verified:** `profile-store.js` 25/25 checks (defaults, history seed once,
+  reward arithmetic, daily and streak bonuses, duplicate rejection, loss,
+  purchase/equip/persistence, shortfall, names, corrupt storage);
+  `profile-ui.js` 0 problems (sheets and previews, two-tap buy, persisted deck,
+  name edit, result reward, loss, 320/390 fit); `mobile-pass`, `layout-e2e`,
+  `tutorial-e2e` (clean rerun after one startup timeout), `settings-e2e`,
+  `file-url`, `browser-smoke`, `match-target` and `sim/ai-rules` all clean. The
+  browser marker is `2026.11.29-1` and the stylesheet is `theme.css?v=9ccc3a27`.
+- **Honest limits:** the profile and wallet are local to one browser, with no
+  account or cross-device sync; clearing site data resets them. The vm engine
+  harnesses now stub `document`/`window` because `script.js` registers save and
+  resume listeners at load. Physical-phone input, speaker and haptics remain
+  unverified.
+- **Next milestone after Gin Rummy:** the table-feel pass, followed by local
+  pass-and-play and the approved P2P room-code friend mode. The two-seat
+  foundation is now proven by Gin Rummy and the four-seat foundation by Kaali Ki
+  Begum. The supplied phone-game screenshots set the visual direction for those
+  tables: large unmistakable actions, clear seat badges, a central deck/discard,
+  readable card fans and a shop/tutorial language that teaches one action at a
+  time. The collection's dark walnut and emerald identity stays; the cartoon
+  skin is not copied.
 
 ## Previous Pass - Tabletop Refinement (October 2026)
 
@@ -385,6 +523,12 @@ Avoid multiplayer, online services, large feature expansions, and unnecessary de
 
 ### Done
 
+- **Profile, coins and store (milestone 9, complete):** local all-time profile
+  seeded once from match history, win-only coin wallet with duplicate-match
+  protection, result reward line, five cosmetic deck themes and the Profile and
+  Deck store sheets. At that point Kaali Ki Begum and Gin Rummy were listed as
+  planned; Kaali became live on November 30 and Gin followed on December 1 (see
+  the top sections).
 - **P0/Phase 1**: engine / presentation / UI separation, beats (Promise-gated flow), restart cancellation, vendored GSAP, regression harness.
 - **P1 + P2 + part of P3 (milestone 2, complete)**:
   - New tabletop (walnut rim, emerald felt with grain, trump-suit watermark), ivory cards with real pips/court cards, engraved card back, serif/sans type, HUD (score, round, trump chip, difficulty, tricks `n / target` with 15-pip meters, turn dot).
@@ -404,7 +548,7 @@ Avoid multiplayer, online services, large feature expansions, and unnecessary de
   - Responsive: single-row HUD on short landscape (more table height), stacked HUD in portrait, tray/status sizing tuned down to 320×568, reduced-motion and keyboard paths preserved.
   - Trump sheet no longer blurs the hand the choice is based on.
 - **Collection + tutorial (milestone 4, complete)**:
-  - The project root is now the collection homepage (`index.html` + `home.css`): polished 7–8 tile, clearly labelled coming-soon tiles for 3–2–5 and Coat & Shuffle, planned tiles for Kachuful and Seep, and a “more tables” tile. Only 7–8 is presented as playable.
+  - The project root is now the collection homepage (`index.html` + `home.css`): polished 7–8 tile, clearly labelled coming-soon tiles for 3–2–5 and Coat & Shuffle, planned tiles for Kachuful and Seep, and a “more tables” tile. When this milestone shipped, only 7–8 was playable; Kaali Ki Begum was added as the second live tile on November 30.
   - The game moved to `games/7-8/index.html`; shared game scripts and `style.css` stay at the project root. Its brand mark links back to the collection, and direct-from-disk play still works.
   - Added an opt-in tutorial (`tutorial.js`): a first-run invitation in the setup panel plus a permanent Tutorial button. Three short interactive steps use fixed sample cards - pick the strongest trump, answer the 8-vs-7 quiz, then choose the legal follow-suit card. Sample faces reuse the table's own renderer (`GameView.cardFaceHTML`), so pips and court cards match the real deal. A recap launches the normal first round. It never changes `gameState` (it only checks whether a game is already running before starting one); closing it marks the invitation as seen in `localStorage`.
   - Tutorial is keyboard operable (focus moved into the dialog, Escape closes, focus returns), respects reduced motion, and fits 320×568 without overflow.

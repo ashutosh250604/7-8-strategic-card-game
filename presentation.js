@@ -1094,6 +1094,33 @@ const GameView = (() => {
         const context = $('match-context');
         if (context) context.textContent = `First to ${scores.target} match points`;
         finalScores.innerHTML = `<div class="final-line"><span>You</span><b>${scores.player}</b><i>&ndash;</i><b>${scores.computer}</b><span>Anne</span></div>`;
+        const rewardBox = $('match-reward');
+        if (rewardBox) {
+            const reward = scores.reward;
+            rewardBox.hidden = true;
+            rewardBox.replaceChildren();
+            if (reward && reward.total > 0) {
+                const detail = [];
+                if (reward.base) detail.push(`${reward.difficulty ? reward.difficulty[0].toUpperCase() + reward.difficulty.slice(1) : 'Win'} ${reward.base}`);
+                if (reward.targetBonus) detail.push(`first to ${scores.target} +${reward.targetBonus}`);
+                if (reward.dailyBonus) detail.push(`first win today +${reward.dailyBonus}`);
+                if (reward.streakBonus) detail.push(`${reward.streak}-win streak +${reward.streakBonus}`);
+                rewardBox.innerHTML = `<div class="match-reward-line"><span class="match-reward-amount">+${reward.total} coins</span><span class="match-reward-total">${reward.balance} total</span></div>${detail.length ? `<p class="match-reward-detail">${detail.join(' · ')}</p>` : ''}`;
+                rewardBox.hidden = false;
+                const amount = rewardBox.querySelector('.match-reward-amount');
+                if (canAnimate() && amount) {
+                    const counter = { n: 0 };
+                    gsap.to(counter, {
+                        n: reward.total,
+                        duration: 0.8,
+                        delay: 0.22,
+                        ease: 'power2.out',
+                        onUpdate: () => { amount.textContent = `+${Math.round(counter.n)} coins`; }
+                    });
+                }
+                setTimeout(() => { sfx('coinLand'); haptic('coin'); }, 280);
+            }
+        }
         if (window.TableCharacters) window.TableCharacters.matchResult(winner);
         modal.style.display = 'flex';
         // Fireworks are an opt-in celebration. Stopping first also cleans up a

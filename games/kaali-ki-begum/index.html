@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kaali Ki Begum · Hearts</title>
+    <meta name="theme-color" content="#080605">
+    <meta name="build" content="2026.11.30-1">
+    <link rel="apple-touch-icon" sizes="180x180" href="../../assets/apple-touch-icon.png?v=2026.12.01">
+    <link rel="icon" type="image/png" sizes="32x32" href="../../assets/favicon-32x32.png?v=2026.12.01">
+    <link rel="icon" type="image/png" sizes="16x16" href="../../assets/favicon-16x16.png?v=2026.12.01">
+    <link rel="shortcut icon" href="../../assets/favicon.ico?v=2026.12.01">
+    <script>
+      // Install metadata is HTTP(S)-only; a file:// fetch would only log a CORS error.
+      if (location.protocol !== 'file:') {
+        const manifest = document.createElement('link');
+        manifest.rel = 'manifest';
+        manifest.href = '../../assets/home.webmanifest';
+        document.head.appendChild(manifest);
+      }
+    </script>
+    <link rel="stylesheet" href="../../fonts.css">
+    <!-- Loaded before the first paint so the chosen deck cannot flash. -->
+    <script src="../../profile.js"></script>
+    <link rel="stylesheet" href="kaali.css?v=1">
+</head>
+<body>
+    <div class="k-app">
+        <header class="k-header">
+            <a class="k-brand" href="../../index.html" aria-label="Back to all games">
+                <span class="k-brand-mark" aria-hidden="true">K</span>
+                <span class="k-brand-text">
+                    <b>Kaali Ki Begum</b>
+                    <small>Hearts · four at the table</small>
+                </span>
+            </a>
+            <div class="k-round" role="status" aria-label="Round and target">
+                <small id="k-round-label">Ready</small>
+                <b id="k-target-label">First to 100</b>
+                <em>lowest wins</em>
+            </div>
+            <div class="k-actions">
+                <button id="k-sound" class="k-icon" type="button" aria-label="Mute sound" aria-pressed="false" title="Mute sound">&#9834;</button>
+                <button id="k-rules" class="k-btn" type="button">Rules</button>
+                <button id="k-new" class="k-btn" type="button">New</button>
+            </div>
+        </header>
+
+        <main id="k-board" class="k-board">
+            <section class="k-seat k-top" data-seat="2" aria-label="Nikhil's seat">
+                <span class="k-seat-avatar" data-avatar aria-hidden="true">N</span>
+                <span class="k-seat-copy">
+                    <b class="k-seat-name" data-name>Nikhil</b>
+                    <span class="k-seat-meta" data-meta>0 points · 13 cards</span>
+                </span>
+                <span class="k-opp-hand" data-backs aria-hidden="true"></span>
+                <span class="k-seat-count" data-count aria-hidden="true">13</span>
+            </section>
+
+            <section class="k-seat k-left" data-seat="1" aria-label="Mala's seat">
+                <span class="k-seat-avatar" data-avatar aria-hidden="true">M</span>
+                <span class="k-seat-copy">
+                    <b class="k-seat-name" data-name>Mala</b>
+                    <span class="k-seat-meta" data-meta>0 points · 13 cards</span>
+                </span>
+                <span class="k-opp-hand is-column" data-backs aria-hidden="true"></span>
+                <span class="k-seat-count" data-count aria-hidden="true">13</span>
+            </section>
+
+            <section class="k-seat k-right" data-seat="3" aria-label="Grace's seat">
+                <span class="k-seat-avatar" data-avatar aria-hidden="true">G</span>
+                <span class="k-seat-copy">
+                    <b class="k-seat-name" data-name>Grace</b>
+                    <span class="k-seat-meta" data-meta>0 points · 13 cards</span>
+                </span>
+                <span class="k-opp-hand is-column" data-backs aria-hidden="true"></span>
+                <span class="k-seat-count" data-count aria-hidden="true">13</span>
+            </section>
+
+            <section class="k-center" aria-label="The trick">
+                <div class="k-center-meta">
+                    <span id="k-hearts" class="k-chip">Hearts unbroken</span>
+                    <span id="k-trick-label" class="k-trick-label">Trick 1 of 13</span>
+                </div>
+                <div id="k-trick" class="k-trick" aria-label="Current trick">
+                    <div class="k-slot" data-slot="2"></div>
+                    <div class="k-slot" data-slot="1"></div>
+                    <div class="k-slot" data-slot="3"></div>
+                    <div class="k-slot" data-slot="0"></div>
+                </div>
+                <div id="k-status" class="k-status" role="status" aria-live="polite">Deal the cards to begin.</div>
+                <div id="k-pass" class="k-pass" hidden>
+                    <p id="k-pass-copy" class="k-pass-copy">Choose three cards to pass.</p>
+                    <span id="k-pass-count" class="k-pass-count">0 / 3 selected</span>
+                    <button id="k-pass-confirm" class="k-primary k-pass-confirm" type="button" disabled>Pass</button>
+                </div>
+            </section>
+
+            <section class="k-bottom" aria-label="Your hand">
+                <div class="k-player-line">
+                    <span class="k-seat-avatar k-you-avatar" aria-hidden="true">Y</span>
+                    <b id="k-player-name">You</b>
+                    <span id="k-player-score">0 points</span>
+                    <span id="k-player-turn" class="k-player-turn" hidden>Your turn</span>
+                </div>
+                <div id="k-hand" class="k-hand" role="group" aria-label="Your cards"></div>
+            </section>
+
+            <section id="k-start" class="k-start" aria-labelledby="k-start-title">
+                <div class="k-start-inner">
+                    <p class="k-eyebrow">Four at the table</p>
+                    <h1 id="k-start-title">Kaali <i>Ki</i> Begum</h1>
+                    <p class="k-start-copy">The queen of spades is the card nobody wants. Pass three, follow suit, and keep the hearts off your score.</p>
+                    <ul class="k-facts" aria-label="Game facts">
+                        <li>52 cards</li>
+                        <li>4 players</li>
+                        <li>13 tricks</li>
+                    </ul>
+                    <div class="k-start-actions">
+                        <button id="k-deal" class="k-primary" type="button">Deal the cards</button>
+                        <button id="k-start-rules" class="k-text" type="button">How to play</button>
+                    </div>
+                    <p class="k-build">Build 2026.11.30-1</p>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <div id="k-rules-modal" class="k-modal" style="display: none;">
+        <div class="k-modal-panel k-rules-panel" role="dialog" aria-modal="true" aria-labelledby="k-rules-title">
+            <div class="k-modal-head">
+                <div>
+                    <p class="k-eyebrow">How to play</p>
+                    <h2 id="k-rules-title">Kaali Ki Begum</h2>
+                </div>
+                <button id="k-rules-close" class="k-close" type="button" aria-label="Close rules">&times;</button>
+            </div>
+            <div class="k-rules-body">
+                <h3>The table</h3>
+                <p>Four players, one 52-card deck, thirteen cards each. The lowest total score wins; the match ends when someone reaches 100 points.</p>
+                <h3>Passing</h3>
+                <p>Before the first trick, pass three cards. The direction rotates: left, right, across, then hold. On a hold hand nobody passes.</p>
+                <h3>The first trick</h3>
+                <p>The player holding the 2♣ leads. You must follow the led suit if you can. Hearts cannot be led until a heart has been played; the first trick cannot contain hearts or the queen of spades unless that is the only card you can play.</p>
+                <h3>Points</h3>
+                <ul>
+                    <li>Every heart is 1 point.</li>
+                    <li>The queen of spades is 13 points.</li>
+                    <li>The highest card of the led suit takes the trick and its points.</li>
+                </ul>
+                <h3>Shoot the moon</h3>
+                <p>If one player takes all 26 points in a round, they score 0 and every other player scores 26. It is the biggest swing at the table.</p>
+                <h3>Winning</h3>
+                <p>When any score reaches 100, the match ends. The player with the lowest total wins, not the player with the most points.</p>
+                <p class="k-rules-note">This is a game of avoiding the wrong tricks, not winning every one. Let someone else take the queen.</p>
+            </div>
+        </div>
+    </div>
+
+    <div id="k-result-modal" class="k-modal" style="display: none;">
+        <div class="k-modal-panel k-result-panel" role="dialog" aria-modal="true" aria-labelledby="k-result-title">
+            <p class="k-eyebrow" id="k-result-kicker">Round complete</p>
+            <h2 id="k-result-title">The round is scored</h2>
+            <p id="k-result-copy" class="k-result-copy"></p>
+            <div id="k-result-scores" class="k-result-scores"></div>
+            <div class="k-modal-actions">
+                <button id="k-result-next" class="k-primary" type="button">Next round</button>
+                <a class="k-text k-all-games" href="../../index.html">All games</a>
+            </div>
+        </div>
+    </div>
+
+    <div id="k-confirm-modal" class="k-modal" style="display: none;">
+        <div class="k-modal-panel k-confirm-panel" role="dialog" aria-modal="true" aria-labelledby="k-confirm-title">
+            <p class="k-eyebrow">Before you leave</p>
+            <h2 id="k-confirm-title">Start a new match?</h2>
+            <p class="k-confirm-copy">The current scores will be cleared. This cannot be undone.</p>
+            <div class="k-modal-actions">
+                <button id="k-confirm-cancel" class="k-btn" type="button">Keep playing</button>
+                <button id="k-confirm-accept" class="k-primary" type="button">Start new match</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="k-toast" class="k-toast" role="alert" aria-live="assertive"></div>
+
+    <script src="../../assets/audio/manifest.js"></script>
+    <script src="../../settings.js"></script>
+    <script src="../../audio.js"></script>
+    <script src="kaali-engine.js"></script>
+    <script src="kaali.js"></script>
+</body>
+</html>

@@ -66,10 +66,118 @@
     --line-strong: rgba(201, 163, 92, .46);
     --shadow-deep: 0 22px 50px rgba(0, 0, 0, .55);
 
+    /* Table and card skin. The deck store overrides only these values, so a
+       theme changes the room without touching a single rule or control. */
+    --felt-glow: rgba(31, 104, 79, .42);
+    --felt-a: #103a2c;
+    --felt-b: #0a2a21;
+    --felt-c: #051611;
+    --rail-0: #1a120c;
+    --rail-line: rgba(201, 163, 92, .22);
+    --card-face-1: #fffdf6;
+    --card-face-2: #f2e6d0;
+    --card-ink: #241a16;
+    --card-red: #a83a44;
+    --back-1: #3d2228;
+    --back-2: #211216;
+    --back-pattern: rgba(201, 163, 92, .13);
+    --back-pattern-2: rgba(201, 163, 92, .09);
+    --back-edge: #f2e5cf;
+    --back-edge-2: #2a171b;
+    --back-accent: rgba(201, 163, 92, .7);
+    --back-emblem: var(--gold-soft);
+    --back-line: rgba(201, 163, 92, .4);
+
     /* Cards: the previous table ran to 92px on a desktop and about 61px on a
        phone. The arcade pass cut that to 84 / 42. One formula restores the
        larger feel at every width without letting five cards overflow. */
     --cw-base: clamp(50px, min(calc((100vw - 56px) / 5.6), 13vh), 96px);
+}
+
+/* Five cosmetic decks. Classic Ivory is the room above; the other four only
+   repaint the felt, rail and card stock. */
+:root[data-deck="midnight"] {
+    --felt-glow: rgba(60, 148, 123, .34);
+    --felt-a: #0c2f27;
+    --felt-b: #07221b;
+    --felt-c: #02110d;
+    --rail-0: #090f0d;
+    --rail-line: rgba(198, 214, 208, .26);
+    --back-1: #143b32;
+    --back-2: #061b17;
+    --back-pattern: rgba(206, 220, 214, .14);
+    --back-pattern-2: rgba(206, 220, 214, .09);
+    --back-edge: #dfe8e2;
+    --back-edge-2: #0c1f1b;
+    --back-accent: rgba(206, 220, 214, .72);
+    --back-emblem: #dbe7e0;
+    --back-line: rgba(206, 220, 214, .4);
+    --card-face-1: #fffef9;
+    --card-face-2: #eaf0ea;
+    --card-ink: #1d2521;
+}
+:root[data-deck="rosewood"] {
+    --felt-glow: rgba(143, 67, 71, .35);
+    --felt-a: #3a181b;
+    --felt-b: #261013;
+    --felt-c: #110608;
+    --rail-0: #180b08;
+    --rail-line: rgba(226, 168, 156, .3);
+    --back-1: #451c21;
+    --back-2: #230b0f;
+    --back-pattern: rgba(226, 168, 156, .14);
+    --back-pattern-2: rgba(226, 168, 156, .09);
+    --back-edge: #f6e4d6;
+    --back-edge-2: #321016;
+    --back-accent: rgba(224, 160, 148, .72);
+    --back-emblem: #e9bdb3;
+    --back-line: rgba(224, 160, 148, .42);
+    --card-face-1: #fff8ef;
+    --card-face-2: #f3e2d3;
+    --card-ink: #2a1a16;
+    --card-red: #9d303a;
+}
+:root[data-deck="monsoon"] {
+    --felt-glow: rgba(58, 116, 150, .4);
+    --felt-a: #12344a;
+    --felt-b: #0b2536;
+    --felt-c: #04121b;
+    --rail-0: #0a0f13;
+    --rail-line: rgba(180, 205, 214, .28);
+    --back-1: #173b52;
+    --back-2: #0a2030;
+    --back-pattern: rgba(214, 226, 218, .13);
+    --back-pattern-2: rgba(214, 226, 218, .08);
+    --back-edge: #e6ecdf;
+    --back-edge-2: #102b38;
+    --back-accent: rgba(214, 196, 144, .75);
+    --back-emblem: #dccb9b;
+    --back-line: rgba(214, 196, 144, .42);
+    --card-face-1: #f8fbfa;
+    --card-face-2: #e3ecec;
+    --card-ink: #1b2429;
+    --card-red: #a03b46;
+}
+:root[data-deck="marigold"] {
+    --felt-glow: rgba(190, 130, 45, .32);
+    --felt-a: #2c210c;
+    --felt-b: #1c1507;
+    --felt-c: #0c0802;
+    --rail-0: #140f06;
+    --rail-line: rgba(235, 197, 120, .3);
+    --back-1: #3a2a0d;
+    --back-2: #1d1404;
+    --back-pattern: rgba(239, 196, 104, .15);
+    --back-pattern-2: rgba(239, 196, 104, .1);
+    --back-edge: #fbf2da;
+    --back-edge-2: #2b1e07;
+    --back-accent: rgba(239, 196, 104, .8);
+    --back-emblem: #f0d494;
+    --back-line: rgba(239, 196, 104, .46);
+    --card-face-1: #fffaf0;
+    --card-face-2: #f5e7c9;
+    --card-ink: #2a2110;
+    --card-red: #a53a38;
 }
 
 /* ------------------------------------------------------------------ room */
@@ -260,16 +368,16 @@ body::before {
     margin: 6px 2px 0;
     padding: clamp(12px, 1.6vh, 18px) clamp(14px, 2.2vw, 28px);
     border-radius: 22px;
-    border: 1px solid rgba(201, 163, 92, .3);
+    border: 1px solid var(--rail-line);
     background:
-        radial-gradient(58% 54% at 50% 46%, rgba(31, 104, 79, .42) 0%, rgba(11, 58, 44, 0) 74%),
+        radial-gradient(58% 54% at 50% 46%, var(--felt-glow) 0%, transparent 74%),
         repeating-linear-gradient(0deg, rgba(255, 255, 255, .012) 0 1px, transparent 1px 52px),
-        radial-gradient(100% 90% at 50% 0%, #103a2c 0%, #0a2a21 52%, #051611 100%);
+        radial-gradient(100% 90% at 50% 0%, var(--felt-a) 0%, var(--felt-b) 52%, var(--felt-c) 100%);
     box-shadow:
         inset 0 0 0 1px rgba(247, 238, 218, .035),
         inset 0 0 90px 10px rgba(0, 0, 0, .5),
-        0 0 0 6px #1a120c,
-        0 0 0 7px rgba(201, 163, 92, .22),
+        0 0 0 6px var(--rail-0),
+        0 0 0 7px var(--rail-line),
         0 20px 44px rgba(0, 0, 0, .55);
 }
 .game-board::before {
@@ -714,36 +822,36 @@ body::before {
 .card-front {
     border-radius: calc(var(--cw) * .06);
     background:
-        linear-gradient(165deg, #fffdf6, #f2e6d0);
+        linear-gradient(165deg, var(--card-face-1), var(--card-face-2));
     box-shadow:
         inset 0 0 0 1px rgba(92, 63, 33, .38),
         inset 0 0 0 calc(var(--cw) * .018) rgba(255, 255, 255, .6),
         0 2px 0 rgba(0, 0, 0, .35),
         0 calc(var(--cw) * .06) calc(var(--cw) * .12) rgba(0, 0, 0, .4);
-    color: #241a16;
+    color: var(--card-ink);
 }
-.card-front.red { color: #a83a44; }
+.card-front.red { color: var(--card-red); }
 .card-back, .slot.has-under::before, .deck i, .deck .shuffle-card {
     border-radius: calc(var(--cw) * .06);
     background:
         radial-gradient(closest-side at 50% 50%, rgba(201, 163, 92, .1) 0 30%, transparent 31%),
-        repeating-linear-gradient(45deg, rgba(201, 163, 92, .13) 0 1px, transparent 1px calc(var(--cw) * .09)),
-        repeating-linear-gradient(-45deg, rgba(201, 163, 92, .09) 0 1px, transparent 1px calc(var(--cw) * .09)),
-        linear-gradient(160deg, #3d2228, #211216);
+        repeating-linear-gradient(45deg, var(--back-pattern) 0 1px, transparent 1px calc(var(--cw) * .09)),
+        repeating-linear-gradient(-45deg, var(--back-pattern-2) 0 1px, transparent 1px calc(var(--cw) * .09)),
+        linear-gradient(160deg, var(--back-1), var(--back-2));
     box-shadow:
-        inset 0 0 0 calc(var(--cw) * .03) #f2e5cf,
-        inset 0 0 0 calc(var(--cw) * .045) #2a171b,
-        inset 0 0 0 calc(var(--cw) * .058) rgba(201, 163, 92, .7),
+        inset 0 0 0 calc(var(--cw) * .03) var(--back-edge),
+        inset 0 0 0 calc(var(--cw) * .045) var(--back-edge-2),
+        inset 0 0 0 calc(var(--cw) * .058) var(--back-accent),
         0 2px 0 rgba(0, 0, 0, .4),
         0 calc(var(--cw) * .05) calc(var(--cw) * .1) rgba(0, 0, 0, .4);
 }
 .card-back::after, .deck .shuffle-card::after {
     content: "7·8";
     font: 500 calc(var(--cw) * .18)/1 var(--font-display);
-    color: var(--gold-soft);
+    color: var(--back-emblem);
     text-shadow: none;
 }
-.card-back::before, .deck .shuffle-card::before { border-color: rgba(201, 163, 92, .4); }
+.card-back::before, .deck .shuffle-card::before { border-color: var(--back-line); }
 .card.playable .card-front {
     box-shadow:
         inset 0 0 0 1px rgba(201, 163, 92, .6),
@@ -977,6 +1085,332 @@ input[type="range"] { accent-color: var(--gold); }
     .history-date { grid-column: 1 / -1; justify-self: start; margin-top: -3px; }
     .history-score b { font-size: 17px; }
     .history-target { display: none; }
+}
+
+/* ------------------------------------------------- profile & deck store */
+/* Both sheets are local surfaces, not game chrome: they reuse the room's
+   sheet language and keep their content inside the viewport. */
+.profile-modal { width: min(94vw, 520px); text-align: left; }
+.profile-hero {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid var(--line-soft);
+}
+.profile-avatar {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 50px;
+    height: 50px;
+    border-radius: 50%;
+    border: 1px solid var(--line-strong);
+    background: radial-gradient(circle at 36% 28%, #f4dfae, #c9a35c 58%, #8a6b38);
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .28), 0 4px 12px rgba(0, 0, 0, .35);
+    color: #3a2a12;
+    font: 600 22px/1 var(--font-display);
+}
+.profile-ident { flex: 1; min-width: 0; }
+.profile-name-line { display: flex; align-items: center; gap: 8px; min-width: 0; }
+#profile-name {
+    margin: 0;
+    overflow: hidden;
+    color: var(--cream);
+    font: 500 22px/1.1 var(--font-display);
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+.profile-edit {
+    flex: none;
+    padding: 3px 7px;
+    border: 1px solid var(--line-soft);
+    border-radius: 4px;
+    background: transparent;
+    color: var(--gold-dim);
+    font: 600 8.5px/1 var(--font-ui);
+    letter-spacing: .08em;
+    text-transform: uppercase;
+}
+.profile-edit:hover { color: var(--gold-soft); border-color: var(--line); }
+.profile-ident p { margin: 3px 0 0; color: var(--arc-mute); font: 500 10px/1.4 var(--font-ui); }
+.coin-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    flex: none;
+    padding: 6px 9px;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    background: rgba(201, 163, 92, .07);
+    color: var(--arc-mute);
+    font: 600 8.5px/1 var(--font-ui);
+    letter-spacing: .08em;
+    text-transform: uppercase;
+    white-space: nowrap;
+}
+.coin-pill b { color: var(--gold-bright); font: 600 14px/1 var(--font-ui); letter-spacing: .02em; }
+.coin-dot {
+    display: inline-block;
+    flex: none;
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 35% 30%, #f4dfae, #c9a35c 60%, #8a6b38);
+    box-shadow: inset 0 0 0 1px rgba(90, 62, 26, .55);
+}
+.profile-name-form {
+    margin: 10px 0 0;
+    padding: 9px 10px;
+    border: 1px solid var(--line-soft);
+    border-radius: 7px;
+    background: rgba(0, 0, 0, .2);
+}
+.profile-name-form label { display: block; margin-bottom: 5px; color: var(--arc-mute); font: 600 8.5px/1 var(--font-ui); letter-spacing: .1em; text-transform: uppercase; }
+.profile-name-row { display: flex; align-items: center; gap: 6px; }
+.profile-name-row input {
+    flex: 1;
+    min-width: 0;
+    padding: 7px 9px;
+    border: 1px solid var(--line);
+    border-radius: 4px;
+    background: rgba(0, 0, 0, .28);
+    color: var(--cream);
+    font: 500 12px/1.2 var(--font-ui);
+}
+.profile-name-row input:focus-visible { outline: 2px solid var(--gold); outline-offset: 1px; }
+.profile-stats-wrap { margin: 12px 0; }
+.profile-stats {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 1px;
+    margin: 0;
+    overflow: hidden;
+    border: 1px solid rgba(201, 163, 92, .16);
+    border-radius: 8px;
+    background: rgba(201, 163, 92, .14);
+    list-style: none;
+}
+.profile-stat { min-width: 0; padding: 7px 9px; background: rgba(16, 12, 9, .94); }
+.profile-stat dt { color: var(--arc-mute); font: 600 8px/1.2 var(--font-ui); letter-spacing: .07em; text-transform: uppercase; }
+.profile-stat dd { margin: 3px 0 0; color: var(--cream); font: 500 18px/1 var(--font-display); font-variant-numeric: tabular-nums; }
+.profile-deck {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 0;
+    border-top: 1px solid var(--line-soft);
+    border-bottom: 1px solid var(--line-soft);
+}
+.profile-deck-preview { display: inline-flex; align-items: center; gap: 4px; flex: none; --cw: 24px; }
+.profile-deck-copy { display: flex; flex: 1; flex-direction: column; gap: 2px; min-width: 0; }
+.profile-deck-copy span { color: var(--arc-mute); font: 600 8px/1 var(--font-ui); letter-spacing: .1em; text-transform: uppercase; }
+.profile-deck-copy b { overflow: hidden; color: var(--cream); font: 500 15px/1.2 var(--font-display); white-space: nowrap; text-overflow: ellipsis; }
+.profile-actions { margin-top: 10px; }
+#profile-history { padding: 9px 11px; border: 1px solid var(--line-soft); border-radius: 5px; }
+.profile-note { margin: 10px 0 0; color: var(--arc-mute); font: 500 9.5px/1.5 var(--font-ui); }
+
+/* A miniature deck: the real card face renderer at a small --cw, and a back
+   built from the same layers as the live deck. */
+.deck-mini {
+    position: relative;
+    display: inline-block;
+    flex: none;
+    width: var(--cw, 28px);
+    height: calc(var(--cw, 28px) * 1.4);
+    border-radius: calc(var(--cw, 28px) * .07);
+}
+.deck-mini.back {
+    background:
+        radial-gradient(closest-side at 50% 50%, var(--mini-pattern) 0 30%, transparent 31%),
+        repeating-linear-gradient(45deg, var(--mini-pattern) 0 1px, transparent 1px calc(var(--cw, 28px) * .09)),
+        repeating-linear-gradient(-45deg, var(--mini-pattern) 0 1px, transparent 1px calc(var(--cw, 28px) * .09)),
+        linear-gradient(160deg, var(--mini-back-1), var(--mini-back-2));
+    box-shadow:
+        inset 0 0 0 calc(var(--cw, 28px) * .03) var(--mini-edge),
+        inset 0 0 0 calc(var(--cw, 28px) * .05) var(--mini-edge-2),
+        inset 0 0 0 calc(var(--cw, 28px) * .065) var(--mini-accent),
+        0 2px 4px rgba(0, 0, 0, .35);
+}
+.deck-mini.back::after {
+    content: "7·8";
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    color: var(--mini-emblem);
+    font: 500 calc(var(--cw, 28px) * .2)/1 var(--font-display);
+}
+.deck-mini.face { overflow: hidden; background: linear-gradient(165deg, var(--mini-face-1), var(--mini-face-2)); box-shadow: 0 2px 4px rgba(0, 0, 0, .35); }
+.deck-mini.face .card-face { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: inherit; }
+.deck-mini.face .card-front { background: linear-gradient(165deg, var(--mini-face-1), var(--mini-face-2)); color: var(--mini-ink); }
+
+.store-modal { width: min(94vw, 760px); text-align: left; }
+.store-topline { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: -2px 0 12px; }
+.store-note { margin: 0; max-width: 52ch; color: var(--arc-mute); font: 500 11px/1.5 var(--font-ui); }
+.store-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 9px;
+    max-height: min(56dvh, 500px);
+    overflow-y: auto;
+    padding-right: 3px;
+    scrollbar-width: thin;
+    scrollbar-color: var(--gold-dim) transparent;
+}
+.store-grid::-webkit-scrollbar { width: 6px; }
+.store-grid::-webkit-scrollbar-thumb { background: var(--gold-dim); border-radius: 99px; }
+.store-card {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    min-width: 0;
+    padding: 9px;
+    border: 1px solid rgba(201, 163, 92, .18);
+    border-radius: 8px;
+    background: rgba(0, 0, 0, .18);
+}
+.store-card.is-equipped { border-color: var(--line-strong); background: rgba(201, 163, 92, .06); }
+.store-card.is-confirming { border-color: var(--gold); }
+.store-card.is-short { animation: storeShake .36s ease; }
+.store-card.is-unlocked { animation: deckUnlock .72s ease; }
+.store-preview {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    height: 58px;
+    border-radius: 6px;
+    background: var(--mini-swatch);
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .05);
+    perspective: 260px;
+    --cw: 28px;
+}
+.store-copy { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.store-copy h4 { margin: 0; color: var(--cream); font: 500 15px/1.15 var(--font-display); }
+.store-copy p { margin: 0; color: var(--arc-mute); font: 500 9.5px/1.35 var(--font-ui); }
+.store-foot { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-top: auto; }
+.store-price { color: var(--gold-dim); font: 600 8px/1.1 var(--font-ui); letter-spacing: .07em; text-transform: uppercase; white-space: nowrap; }
+.store-action {
+    flex: none;
+    padding: 6px 8px;
+    border: 1px solid var(--line);
+    border-radius: 4px;
+    background: transparent;
+    color: var(--gold-soft);
+    font: 600 9.5px/1 var(--font-ui);
+    letter-spacing: .03em;
+    white-space: nowrap;
+}
+.store-action:hover { border-color: var(--gold); color: var(--gold-bright); }
+.store-action.primary { border-color: var(--gold); background: var(--gold); color: var(--ink); }
+.store-action[disabled] { border-color: var(--line-soft); background: transparent; color: var(--arc-mute); opacity: .7; }
+.store-status { min-height: 16px; margin: 10px 0 0; color: var(--arc-mute); font: 500 10.5px/1.3 var(--font-ui); }
+.store-status.is-good { color: var(--gold-soft); }
+.store-status.is-warn { color: #e0a18f; }
+
+/* Each store card carries its own felt, back and face palette. */
+.store-card[data-deck-id="ivory"] {
+    --mini-swatch: radial-gradient(60% 70% at 50% 40%, rgba(31, 104, 79, .6), transparent 72%), linear-gradient(160deg, #103a2c, #051611);
+    --mini-back-1: #3d2228; --mini-back-2: #211216; --mini-pattern: rgba(201, 163, 92, .13);
+    --mini-edge: #f2e5cf; --mini-edge-2: #2a171b; --mini-accent: rgba(201, 163, 92, .7); --mini-emblem: #e6cb95;
+    --mini-face-1: #fffdf6; --mini-face-2: #f2e6d0; --mini-ink: #241a16;
+}
+.store-card[data-deck-id="midnight"] {
+    --mini-swatch: radial-gradient(60% 70% at 50% 40%, rgba(60, 148, 123, .45), transparent 72%), linear-gradient(160deg, #0c2f27, #02110d);
+    --mini-back-1: #143b32; --mini-back-2: #061b17; --mini-pattern: rgba(206, 220, 214, .14);
+    --mini-edge: #dfe8e2; --mini-edge-2: #0c1f1b; --mini-accent: rgba(206, 220, 214, .72); --mini-emblem: #dbe7e0;
+    --mini-face-1: #fffef9; --mini-face-2: #eaf0ea; --mini-ink: #1d2521;
+}
+.store-card[data-deck-id="rosewood"] {
+    --mini-swatch: radial-gradient(60% 70% at 50% 40%, rgba(143, 67, 71, .5), transparent 72%), linear-gradient(160deg, #3a181b, #110608);
+    --mini-back-1: #451c21; --mini-back-2: #230b0f; --mini-pattern: rgba(226, 168, 156, .14);
+    --mini-edge: #f6e4d6; --mini-edge-2: #321016; --mini-accent: rgba(224, 160, 148, .72); --mini-emblem: #e9bdb3;
+    --mini-face-1: #fff8ef; --mini-face-2: #f3e2d3; --mini-ink: #2a1a16;
+}
+.store-card[data-deck-id="monsoon"] {
+    --mini-swatch: radial-gradient(60% 70% at 50% 40%, rgba(58, 116, 150, .55), transparent 72%), linear-gradient(160deg, #12344a, #04121b);
+    --mini-back-1: #173b52; --mini-back-2: #0a2030; --mini-pattern: rgba(214, 226, 218, .13);
+    --mini-edge: #e6ecdf; --mini-edge-2: #102b38; --mini-accent: rgba(214, 196, 144, .75); --mini-emblem: #dccb9b;
+    --mini-face-1: #f8fbfa; --mini-face-2: #e3ecec; --mini-ink: #1b2429;
+}
+.store-card[data-deck-id="marigold"] {
+    --mini-swatch: radial-gradient(60% 70% at 50% 40%, rgba(190, 130, 45, .5), transparent 72%), linear-gradient(160deg, #2c210c, #0c0802);
+    --mini-back-1: #3a2a0d; --mini-back-2: #1d1404; --mini-pattern: rgba(239, 196, 104, .15);
+    --mini-edge: #fbf2da; --mini-edge-2: #2b1e07; --mini-accent: rgba(239, 196, 104, .8); --mini-emblem: #f0d494;
+    --mini-face-1: #fffaf0; --mini-face-2: #f5e7c9; --mini-ink: #2a2110;
+}
+
+@keyframes storeShake {
+    0%, 100% { transform: translateX(0); }
+    25% { transform: translateX(-4px); }
+    55% { transform: translateX(4px); }
+    80% { transform: translateX(-2px); }
+}
+@keyframes deckUnlock {
+    0% { box-shadow: 0 0 0 0 rgba(201, 163, 92, 0); }
+    35% { box-shadow: 0 0 0 2px rgba(201, 163, 92, .55); }
+    100% { box-shadow: 0 0 0 0 rgba(201, 163, 92, 0); }
+}
+@keyframes deckTurn {
+    0% { transform: rotateY(0); }
+    44% { transform: rotateY(90deg); }
+    56% { transform: rotateY(-90deg); }
+    100% { transform: rotateY(0); }
+}
+.store-card.is-unlocked .store-preview { animation: deckTurn .78s ease; }
+html[data-motion="reduced"] .store-card.is-short { animation: none; }
+html[data-motion="reduced"] .store-card.is-unlocked .store-preview,
+html[data-motion="reduced"] .store-card.is-unlocked { animation: none; }
+
+/* The reward line is part of the result card, not a second notification. */
+.match-reward { margin: 7px 0 10px; text-align: center; }
+.match-reward-line { display: flex; align-items: baseline; justify-content: center; gap: 9px; flex-wrap: wrap; }
+.match-reward-amount {
+    color: var(--gold-bright);
+    font: 500 20px/1.1 var(--font-display);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+.match-reward-amount::before { content: "◈"; margin-right: 6px; color: var(--gold); font-size: .72em; }
+.match-reward-total { color: var(--arc-mute); font: 600 9px/1.2 var(--font-ui); letter-spacing: .09em; text-transform: uppercase; white-space: nowrap; }
+.match-reward-detail { margin: 3px 0 0; color: var(--arc-mute); font: 500 9.5px/1.4 var(--font-ui); }
+.match-reward[hidden] { display: none; }
+
+@media (min-width: 700px) {
+    .store-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (max-width: 480px) {
+    .profile-modal .modal-header h3 { font-size: 24px; }
+    .profile-hero { gap: 9px; }
+    .profile-avatar { width: 44px; height: 44px; font-size: 19px; }
+    #profile-name { font-size: 19px; }
+    .profile-ident p { font-size: 9.5px; }
+    .coin-pill { padding: 5px 8px; font-size: 8px; gap: 4px; }
+    .coin-pill b { font-size: 12px; }
+    .profile-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .profile-stat { padding: 6px 9px; }
+    .profile-stat dd { font-size: 17px; }
+    .store-topline { flex-wrap: wrap; gap: 8px; margin-bottom: 9px; }
+    .store-note { max-width: none; font-size: 10px; }
+    .store-grid { gap: 7px; max-height: min(50dvh, 380px); }
+    .store-card { gap: 5px; padding: 7px; }
+    .store-preview { height: 46px; --cw: 23px; }
+    .store-copy h4 { font-size: 13px; }
+    .store-copy p { display: none; }
+    .store-price { font-size: 7.5px; }
+    .store-action { padding: 5px 6px; font-size: 9px; }
+}
+@media (max-height: 620px) {
+    .match-reward { margin: 4px 0 6px; }
+    .match-reward-amount { font-size: 17px; }
+    .match-reward-detail { display: none; }
+    .profile-stats-wrap { margin: 8px 0; }
+    .profile-stat { padding: 5px 9px; }
+    .profile-stat dd { font-size: 16px; }
+    .profile-deck { padding: 7px 0; }
+    .profile-note { display: none; }
+    .store-grid { max-height: min(48dvh, 380px); }
 }
 
 .toast { background: #f1e5d0; color: #2c2118; border-color: rgba(201, 163, 92, .55); }

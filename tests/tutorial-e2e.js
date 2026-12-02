@@ -154,7 +154,7 @@ function browserExecutable() {
         overflow: document.documentElement.scrollWidth - innerWidth
     }));
     console.log('HOME:', JSON.stringify(home));
-    if (home.tiles !== 6 || home.live !== 1 || home.soon !== 4) bad('launcher tile counts are wrong');
+    if (home.tiles !== 8 || home.live !== 3 || home.soon !== 4) bad('launcher tile counts are wrong');
     if (!home.href.endsWith('games/7-8/index.html')) bad('live tile href is wrong: ' + home.href);
     if (!/Deal the cards/i.test(home.action)) bad('live tile does not use the Deal action');
     if (home.overflow > 1) bad('launcher overflows at 1280x900: ' + home.overflow);

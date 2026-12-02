@@ -17,6 +17,12 @@
     "test:full": "node browser-smoke.js --full",
     "test:target": "node match-target.js",
     "test:ui": "node ui-polish.js",
+    "test:profile": "node profile-store.js",
+    "test:profile-ui": "node profile-ui.js",
+    "test:kaali": "node kaali-rules.js",
+    "test:kaali-ui": "node kaali-browser.js",
+    "test:gin": "node gin-rules.js",
+    "test:gin-ui": "node gin-browser.js",
     "test:ai:rules": "node sim/ai-rules.js",
     "test:ai": "node sim/ai-match.js"
   },

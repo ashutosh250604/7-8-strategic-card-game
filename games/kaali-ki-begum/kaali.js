@@ -1,0 +1,656 @@
+/* =====================================================================
+   KAALI KI BEGUM - table controller
+   The engine owns the rules. This file owns the room: cards, passing,
+   pacing the three AI seats, sound, and the two result dialogs.
+   ===================================================================== */
+(function () {
+    'use strict';
+
+    const E = window.KaaliEngine;
+    if (!E) return;
+
+    const $ = (id) => document.getElementById(id);
+    const profile = window.TableProfile ? window.TableProfile.get() : { name: 'You' };
+    const playerName = (profile && profile.name) || 'You';
+    const AI_NAMES = ['Mala', 'Nikhil', 'Grace'];
+    const AI_DELAY = 470;
+    const TRICK_PAUSE = 880;
+
+    let game = E.createGame({ names: [playerName].concat(AI_NAMES) });
+    let selected = new Set();
+    let busy = false;
+    let paused = false;
+    let displayTrick = null;
+    let aiTimer = null;
+    let stepToken = 0;
+    let resultMode = 'round';
+    let toastTimer = null;
+    let soundOn = window.TableSettings ? window.TableSettings.get().sound !== false : true;
+    let lastFocused = null;
+
+    const SUIT_WORD = { S: 'spades', H: 'hearts', D: 'diamonds', C: 'clubs' };
+
+    // ------------------------------------------------------------------ audio
+    function sfx(name) {
+        if (!soundOn || !window.GameAudio) return;
+        try { window.GameAudio.play(name); } catch (e) { /* sound is optional */ }
+    }
+
+    function haptic(name) {
+        if (!window.GameHaptics) return;
+        try { window.GameHaptics.vibrate(name); } catch (e) { /* haptics are optional */ }
+    }
+
+    function unlockAudio() {
+        if (window.GameAudio) {
+            try { window.GameAudio.unlock(); } catch (e) { /* no audio context */ }
+        }
+    }
+
+    // ------------------------------------------------------------------- text
+    function nameOf(index) {
+        return game.names[index] || 'Player';
+    }
+
+    function initialOf(name) {
+        return (name || '?').trim().charAt(0).toUpperCase() || '?';
+    }
+
+    function pluralPoints(value) {
+        return `${value} ${value === 1 ? 'point' : 'points'}`;
+    }
+
+    function toast(message) {
+        const el = $('k-toast');
+        if (!el) return;
+        el.textContent = message;
+        el.classList.add('is-visible');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => el.classList.remove('is-visible'), 2400);
+    }
+
+    // ------------------------------------------------------------------ cards
+    function faceMarkup(card) {
+        const suit = E.suitOf(card);
+        const rank = E.rankOf(card);
+        const red = suit === 'H' || suit === 'D';
+        const glyph = E.SUIT_GLYPH[suit];
+        const danger = card === 'QS' ? '<span class="k-danger" aria-hidden="true">13</span>' : '';
+        return `<span class="k-face${red ? ' is-red' : ''}">`
+            + `<span class="k-corner tl"><b>${rank}</b><i>${glyph}</i></span>`
+            + `<span class="k-card-center"><b>${rank}</b><i>${glyph}</i></span>`
+            + `<span class="k-corner br"><b>${rank}</b><i>${glyph}</i></span>`
+            + danger
+            + '</span>';
+    }
+
+    function handCardMarkup(card, index, playable, isSelected) {
+        const classes = ['k-card'];
+        if (isSelected) classes.push('is-selected');
+        if (playable) classes.push('is-playable');
+        if (!playable) classes.push('is-disabled');
+        const state = isSelected ? 'selected' : playable ? 'available' : 'waiting';
+        return `<button type="button" class="${classes.join(' ')}" data-card="${card}"`
+            + ` style="--i:${index}" aria-label="${E.cardLabel(card)}, ${state}"`
+            + ` aria-pressed="${isSelected}" aria-disabled="${!playable}">`
+            + faceMarkup(card)
+            + '</button>';
+    }
+
+    function miniBackMarkup(index) {
+        return `<i class="k-back-mini" style="--i:${index}" aria-hidden="true"></i>`;
+    }
+
+    function cardHint(card) {
+        if (game.phase !== 'playing') return 'That card cannot be played now.';
+        if (game.turn !== 0) return 'Wait for your turn.';
+        const hand = game.hands[0];
+        if (!game.trick.length) {
+            if (game.trickCount === 0 && (E.isHeart(card) || E.isQueenSpades(card))) {
+                return 'No hearts or queen of spades on the first trick.';
+            }
+            if (!game.heartsBroken && E.isHeart(card) && hand.some((c) => !E.isHeart(c))) {
+                return 'Hearts cannot lead until they are broken.';
+            }
+            return 'Lead a card from your hand.';
+        }
+        const lead = E.SUIT_GLYPH[E.suitOf(game.trick[0].card)];
+        const follows = hand.some((c) => E.suitOf(c) === E.suitOf(game.trick[0].card));
+        if (follows) return `You must follow ${lead} if you can.`;
+        return 'That card cannot be played now.';
+    }
+
+    // ------------------------------------------------------------------ render
+    function render() {
+        $('k-start').hidden = game.phase !== 'idle';
+        $('k-round-label').textContent = game.phase === 'idle' ? 'Ready' : `Round ${game.round}`;
+        $('k-target-label').textContent = `First to ${game.target}`;
+        renderSeats();
+        renderHand();
+        renderTrick();
+        renderMeta();
+        renderPass();
+        renderStatus();
+        updateSoundButton();
+    }
+
+    function renderSeats() {
+        $('k-player-name').textContent = playerName;
+        $('k-player-score').textContent = pluralPoints(game.scores[0]);
+        document.querySelector('.k-you-avatar').textContent = initialOf(playerName);
+        $('k-player-turn').hidden = !(game.phase === 'playing' && game.turn === 0 && !busy && !displayTrick);
+
+        for (let player = 1; player < 4; player += 1) {
+            const seat = document.querySelector(`.k-seat[data-seat="${player}"]`);
+            if (!seat) continue;
+            const score = game.scores[player];
+            const cards = game.hands[player] ? game.hands[player].length : 0;
+            seat.querySelector('[data-name]').textContent = nameOf(player);
+            seat.querySelector('[data-meta]').textContent = `${score} ${score === 1 ? 'pt' : 'pts'}`;
+            seat.querySelector('[data-avatar]').textContent = initialOf(nameOf(player));
+            seat.querySelector('[data-count]').textContent = String(cards);
+            const backs = seat.querySelector('[data-backs]');
+            const shown = Math.min(5, cards);
+            backs.innerHTML = Array.from({ length: shown }, (_, index) => miniBackMarkup(index)).join('');
+            seat.classList.toggle('is-turn', game.phase === 'playing' && game.turn === player);
+            seat.setAttribute('aria-label', `${nameOf(player)}, ${pluralPoints(score)}, ${cards} cards`);
+        }
+    }
+
+    function renderHand() {
+        const handEl = $('k-hand');
+        const active = document.activeElement;
+        const hadFocus = handEl.contains(active);
+        const focusedCard = hadFocus && active && active.dataset ? active.dataset.card : null;
+        const hand = E.sortHand(game.hands[0] || []);
+        const passing = game.phase === 'passing' && !game.passes[0];
+        const legal = game.phase === 'playing' && game.turn === 0 && !busy
+            ? E.legalPlays(game, 0)
+            : [];
+
+        handEl.innerHTML = hand.map((card, index) => {
+            const playable = passing || legal.includes(card);
+            return handCardMarkup(card, index, playable, selected.has(card));
+        }).join('');
+
+        if (hadFocus && focusedCard) {
+            const next = handEl.querySelector(`[data-card="${focusedCard}"]`);
+            if (next) next.focus({ preventScroll: true });
+        }
+    }
+
+    function renderTrick() {
+        const slots = document.querySelectorAll('.k-slot');
+        slots.forEach((slot) => {
+            slot.innerHTML = '';
+            slot.classList.remove('is-winner');
+        });
+        const entries = displayTrick ? displayTrick.cards : game.trick;
+        entries.forEach((entry) => {
+            const slot = document.querySelector(`.k-slot[data-slot="${entry.player}"]`);
+            if (!slot) return;
+            slot.innerHTML = `<div class="k-card k-trick-card">${faceMarkup(entry.card)}</div>`;
+            if (displayTrick && displayTrick.winner === entry.player) {
+                slot.classList.add('is-winner');
+                if (displayTrick.points > 0) {
+                    slot.insertAdjacentHTML('beforeend', `<span class="k-trick-points">+${displayTrick.points}</span>`);
+                }
+            }
+        });
+
+        const trickEl = $('k-trick');
+        if (!entries.length) {
+            trickEl.setAttribute('aria-label', 'The trick is empty');
+        } else {
+            const cards = entries.map((entry) => `${nameOf(entry.player)}: ${E.cardLabel(entry.card)}`).join('; ');
+            trickEl.setAttribute('aria-label', `${displayTrick ? 'Completed' : 'Current'} trick. ${cards}`);
+        }
+    }
+
+    function renderMeta() {
+        const trickNo = game.phase === 'idle' ? 1 : Math.min(13, game.trickCount + 1);
+        $('k-trick-label').textContent = `Trick ${trickNo} of 13`;
+        const chip = $('k-hearts');
+        chip.textContent = game.heartsBroken ? 'Hearts broken' : 'Hearts unbroken';
+        chip.classList.toggle('is-broken', !!game.heartsBroken);
+    }
+
+    function renderPass() {
+        const panel = $('k-pass');
+        const active = game.phase === 'passing' && !game.passes[0];
+        panel.hidden = !active;
+        if (!active) return;
+        const target = E.passTarget(0, game.passDirection);
+        const direction = { left: 'left', right: 'right', across: 'across' }[game.passDirection] || 'on';
+        $('k-pass-copy').textContent = `Pass 3 cards to ${nameOf(target)} (${direction}).`;
+        $('k-pass-count').textContent = `${selected.size} / 3 selected`;
+        $('k-pass-confirm').disabled = selected.size !== 3;
+        $('k-pass-confirm').textContent = game.passDirection === 'across'
+            ? 'Pass across'
+            : `Pass ${game.passDirection}`;
+    }
+
+    function renderStatus() {
+        const status = $('k-status');
+        let text = '';
+        let yours = false;
+
+        if (game.phase === 'idle') {
+            text = 'Deal the cards to begin.';
+        } else if (game.phase === 'passing') {
+            text = game.passes[0] ? 'Passing the cards…' : 'Choose three cards to pass.';
+            yours = !game.passes[0];
+        } else if (game.phase === 'playing' && paused) {
+            text = 'The table is paused.';
+        } else if (game.phase === 'playing') {
+            const holdHand = game.passDirection === 'hold' && game.trickCount === 0 && !game.trick.length;
+            if (displayTrick) {
+                const winner = displayTrick.winner;
+                const points = displayTrick.points;
+                text = winner === 0
+                    ? `You take the trick${points ? ` · +${points}` : ''}.`
+                    : `${nameOf(winner)} takes the trick${points ? ` · +${points}` : ''}.`;
+                yours = winner === 0;
+            } else if (busy) {
+                text = `${nameOf(game.turn)} is choosing a card…`;
+            } else if (game.turn === 0) {
+                yours = true;
+                if (!game.trick.length) {
+                    text = (holdHand ? 'Hold hand — no passing. ' : '') + (game.trickCount === 0
+                        ? 'You hold the 2♣. Lead the first trick.'
+                        : 'Your lead.');
+                } else {
+                    const lead = E.suitOf(game.trick[0].card);
+                    const follows = game.hands[0].some((card) => E.suitOf(card) === lead);
+                    text = follows
+                        ? `Your turn — follow ${SUIT_WORD[lead]}.`
+                        : `Your turn — you are void in ${SUIT_WORD[lead]}.`;
+                }
+            } else if (!game.trick.length) {
+                text = (holdHand ? 'Hold hand — no passing. ' : '') + `${nameOf(game.turn)} leads.`;
+            } else {
+                text = `${nameOf(game.turn)} is to play.`;
+            }
+        } else {
+            text = 'The hand is scored.';
+        }
+
+        status.textContent = text;
+        status.classList.toggle('is-yours', yours);
+    }
+
+    function updateSoundButton() {
+        const button = $('k-sound');
+        if (!button) return;
+        if (window.TableSettings) soundOn = window.TableSettings.get().sound !== false;
+        button.setAttribute('aria-pressed', String(!soundOn));
+        button.setAttribute('aria-label', soundOn ? 'Mute sound' : 'Unmute sound');
+        button.title = soundOn ? 'Mute sound' : 'Unmute sound';
+        button.classList.toggle('is-muted', !soundOn);
+    }
+
+    // -------------------------------------------------------------------- turn
+    function focusFirstPlayable() {
+        const hand = $('k-hand');
+        const card = hand.querySelector('.k-card.is-playable') || hand.querySelector('.k-card');
+        if (card) card.focus({ preventScroll: true });
+    }
+
+    function choosePass() {
+        if (game.phase !== 'passing' || game.passes[0] || selected.size !== 3) return;
+        const result = E.submitPass(game, 0, Array.from(selected));
+        if (!result.ok) {
+            toast('Choose exactly three cards from your hand.');
+            return;
+        }
+        for (let player = 1; player < 4; player += 1) {
+            if (game.phase === 'passing' && !game.passes[player]) {
+                const aiCards = E.choosePass(game, player);
+                E.submitPass(game, player, aiCards);
+            }
+        }
+        selected.clear();
+        busy = false;
+        displayTrick = null;
+        sfx('deal');
+        haptic('play');
+        render();
+        if (game.turn !== 0) scheduleAI(700);
+        else focusFirstPlayable();
+    }
+
+    function handleCard(card) {
+        if (game.phase === 'passing') {
+            if (game.passes[0]) return;
+            if (selected.has(card)) {
+                selected.delete(card);
+            } else if (selected.size >= 3) {
+                toast('Three cards only. Tap a selected card to change it.');
+                haptic('invalid');
+                return;
+            } else {
+                selected.add(card);
+            }
+            sfx('select');
+            haptic('select');
+            renderHand();
+            renderPass();
+            return;
+        }
+
+        if (game.phase !== 'playing') return;
+        if (game.turn !== 0) {
+            toast('Wait for your turn.');
+            return;
+        }
+        if (busy || displayTrick) return;
+
+        const legal = E.legalPlays(game, 0);
+        if (!legal.includes(card)) {
+            toast(cardHint(card));
+            sfx('invalid');
+            haptic('invalid');
+            return;
+        }
+        if (!selected.has(card)) {
+            selected = new Set([card]);
+            sfx('select');
+            haptic('select');
+            renderHand();
+            return;
+        }
+        playHuman(card);
+    }
+
+    function playHuman(card) {
+        const result = E.playCard(game, 0, card);
+        if (!result.ok) {
+            toast(cardHint(card));
+            return;
+        }
+        selected.clear();
+        busy = true;
+        sfx('place');
+        haptic('play');
+        afterMove(result);
+    }
+
+    function afterMove(result) {
+        if (result.trickComplete) {
+            displayTrick = result.lastTrick;
+            busy = true;
+            render();
+            sfx(result.winner === 0 ? 'trickWin' : 'trickLose');
+            haptic(result.winner === 0 ? 'trickWin' : 'trickLose');
+            const ticket = ++stepToken;
+            clearTimeout(aiTimer);
+            aiTimer = setTimeout(() => {
+                if (ticket !== stepToken) return;
+                displayTrick = null;
+                afterTrick(result);
+            }, TRICK_PAUSE);
+            return;
+        }
+
+        displayTrick = null;
+        busy = false;
+        render();
+        if (game.turn !== 0) scheduleAI();
+        else focusFirstPlayable();
+    }
+
+    function afterTrick(result) {
+        if (game.phase === 'round-over' || game.phase === 'match-over') {
+            busy = false;
+            render();
+            showResult();
+            return;
+        }
+        if (game.turn === 0) {
+            busy = false;
+            render();
+            focusFirstPlayable();
+        } else {
+            scheduleAI(520);
+        }
+    }
+
+    function scheduleAI(delay) {
+        clearTimeout(aiTimer);
+        if (paused || game.phase !== 'playing') return;
+        if (game.turn === 0) {
+            busy = false;
+            render();
+            return;
+        }
+        busy = true;
+        render();
+        const ticket = ++stepToken;
+        aiTimer = setTimeout(() => {
+            if (ticket !== stepToken || game.phase !== 'playing' || game.turn === 0) return;
+            const player = game.turn;
+            const card = E.choosePlay(game, player);
+            if (!card) return;
+            const result = E.playCard(game, player, card);
+            if (!result.ok) return;
+            sfx('place');
+            haptic('play');
+            afterMove(result);
+        }, typeof delay === 'number' ? delay : AI_DELAY);
+    }
+
+    // ----------------------------------------------------------------- results
+    function buildResultRows(rows, shooter, low) {
+        const wrap = $('k-result-scores');
+        wrap.textContent = '';
+        const head = document.createElement('div');
+        head.className = 'k-result-row k-result-head';
+        ['Player', 'Hand', 'Total'].forEach((label) => {
+            const cell = document.createElement('span');
+            cell.textContent = label;
+            head.append(cell);
+        });
+        wrap.append(head);
+
+        rows.forEach((row, index) => {
+            const line = document.createElement('div');
+            line.className = 'k-result-row';
+            if (index === low) line.classList.add('is-low');
+            if (index === shooter) line.classList.add('is-shooter');
+            const name = document.createElement('span');
+            name.textContent = row.name;
+            const hand = document.createElement('span');
+            hand.textContent = String(row.hand);
+            const total = document.createElement('span');
+            total.textContent = String(row.total);
+            line.append(name, hand, total);
+            wrap.append(line);
+        });
+    }
+
+    function showResult() {
+        if (game.phase !== 'round-over' && game.phase !== 'match-over') return;
+        const isMatch = game.phase === 'match-over';
+        const winner = isMatch ? game.matchWinner : null;
+        const low = Math.min(...game.scores);
+        const roundPoints = game.roundScores ? game.roundScores.points : [0, 0, 0, 0];
+        const shooter = game.roundScores ? game.roundScores.shooter : null;
+
+        resultMode = isMatch ? 'match' : 'round';
+        $('k-result-kicker').textContent = isMatch ? 'Match complete' : `Round ${game.round} complete`;
+        $('k-result-title').textContent = isMatch
+            ? (winner === 0 ? 'You take the table' : `${nameOf(winner)} takes the table`)
+            : 'The hand is scored';
+        $('k-result-copy').textContent = isMatch
+            ? `Lowest total after ${game.round} ${game.round === 1 ? 'round' : 'rounds'}. ${nameOf(winner)} wins with ${game.scores[winner]} points.`
+            : (shooter !== null
+                ? `${nameOf(shooter)} shot the moon. All 26 points went to everyone else.`
+                : `The next hand passes ${E.directionForRound(game.round + 1) === 'hold' ? 'nothing — it is a hold hand' : E.passDirectionLabel(E.directionForRound(game.round + 1))}.`);
+
+        const rows = game.names.map((name, index) => ({
+            name,
+            hand: roundPoints[index],
+            total: game.scores[index]
+        }));
+        buildResultRows(rows, shooter, game.scores.indexOf(low));
+        $('k-result-next').textContent = isMatch ? 'Play again' : 'Next round';
+        openModal('k-result-modal');
+        if (isMatch) {
+            sfx(winner === 0 ? 'victory' : 'defeat');
+            haptic(winner === 0 ? 'victory' : 'defeat');
+        }
+    }
+
+    function nextRound() {
+        if (game.phase === 'match-over') {
+            dealNewMatch();
+            return;
+        }
+        if (game.phase !== 'round-over') return;
+        closeModal('k-result-modal');
+        stepToken += 1;
+        clearTimeout(aiTimer);
+        paused = false;
+        selected.clear();
+        busy = false;
+        displayTrick = null;
+        E.nextRound(game);
+        render();
+        sfx('deal');
+        haptic('play');
+        if (game.phase === 'passing') focusFirstPlayable();
+        else if (game.turn !== 0) scheduleAI(720);
+        else focusFirstPlayable();
+    }
+
+    function dealNewMatch() {
+        stepToken += 1;
+        clearTimeout(aiTimer);
+        paused = false;
+        selected.clear();
+        busy = false;
+        displayTrick = null;
+        closeModal('k-result-modal');
+        closeModal('k-confirm-modal');
+        closeModal('k-rules-modal');
+        game = E.createGame({ names: [playerName].concat(AI_NAMES) });
+        E.startMatch(game);
+        render();
+        sfx('shuffle');
+        haptic('deal');
+        if (game.phase === 'playing' && game.turn !== 0) scheduleAI(850);
+        else focusFirstPlayable();
+    }
+
+    // ------------------------------------------------------------------ modals
+    function pauseAI() {
+        if (paused || displayTrick) return;
+        if (game.phase !== 'playing' || game.turn === 0) return;
+        paused = true;
+        stepToken += 1;
+        clearTimeout(aiTimer);
+        render();
+    }
+
+    function resumeAI() {
+        if (!paused) return;
+        paused = false;
+        render();
+        if (game.phase === 'playing' && game.turn !== 0 && !displayTrick) scheduleAI(520);
+        else if (game.phase === 'playing' && game.turn === 0) focusFirstPlayable();
+    }
+
+    function openModal(id) {
+        const modal = $(id);
+        if (!modal) return;
+        if (id !== 'k-result-modal') pauseAI();
+        lastFocused = document.activeElement;
+        modal.style.display = 'grid';
+        modal.setAttribute('aria-hidden', 'false');
+        const focusTarget = modal.querySelector('button, a');
+        if (focusTarget) setTimeout(() => focusTarget.focus({ preventScroll: true }), 30);
+    }
+
+    function closeModal(id) {
+        const modal = $(id);
+        if (!modal) return;
+        modal.style.display = 'none';
+        modal.setAttribute('aria-hidden', 'true');
+        if (lastFocused && lastFocused.focus) {
+            lastFocused.focus({ preventScroll: true });
+            lastFocused = null;
+        }
+        if (id !== 'k-result-modal') resumeAI();
+    }
+
+    function showNewConfirm() {
+        if (game.phase === 'idle') {
+            $('k-deal').focus();
+            return;
+        }
+        openModal('k-confirm-modal');
+    }
+
+    // ------------------------------------------------------------------ events
+    $('k-hand').addEventListener('click', (event) => {
+        const card = event.target.closest('[data-card]');
+        if (!card) return;
+        handleCard(card.dataset.card);
+    });
+
+    $('k-pass-confirm').addEventListener('click', choosePass);
+    $('k-deal').addEventListener('click', () => {
+        unlockAudio();
+        dealNewMatch();
+    });
+    $('k-start-rules').addEventListener('click', () => openModal('k-rules-modal'));
+    $('k-rules').addEventListener('click', () => openModal('k-rules-modal'));
+    $('k-rules-close').addEventListener('click', () => closeModal('k-rules-modal'));
+    $('k-result-next').addEventListener('click', nextRound);
+    $('k-new').addEventListener('click', showNewConfirm);
+    $('k-confirm-cancel').addEventListener('click', () => closeModal('k-confirm-modal'));
+    $('k-confirm-accept').addEventListener('click', dealNewMatch);
+    $('k-sound').addEventListener('click', () => {
+        if (!window.TableSettings) return;
+        const next = !window.TableSettings.get().sound;
+        window.TableSettings.update({ sound: next });
+        soundOn = next;
+        updateSoundButton();
+        if (next) {
+            unlockAudio();
+            sfx('select');
+            haptic('select');
+        }
+    });
+
+    document.querySelectorAll('.k-modal').forEach((modal) => {
+        modal.addEventListener('click', (event) => {
+            if (event.target !== modal) return;
+            if (modal.id === 'k-result-modal') return;
+            closeModal(modal.id);
+        });
+    });
+
+    document.addEventListener('keydown', (event) => {
+        if (event.key !== 'Escape') return;
+        ['k-rules-modal', 'k-confirm-modal'].forEach((id) => {
+            const modal = $(id);
+            if (modal && modal.style.display !== 'none') closeModal(id);
+        });
+    });
+
+    document.addEventListener('tablesettings:change', () => {
+        updateSoundButton();
+    });
+
+    // A small, stable handle for browser checks and future table features.
+    window.KaaliGame = {
+        get state() { return game; },
+        render,
+        showResult,
+        deal: dealNewMatch
+    };
+
+    updateSoundButton();
+    render();
+})();

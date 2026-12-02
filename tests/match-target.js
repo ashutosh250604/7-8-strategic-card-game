@@ -13,7 +13,16 @@ const vm = require('vm');
 const SRC = fs.readFileSync(path.resolve(__dirname, '..', 'script.js'), 'utf8');
 
 function createEngine() {
-    const box = { console, __h: { ended: 0, winner: null, target: null, beats: [] } };
+    const box = {
+        console,
+        __h: { ended: 0, winner: null, target: null, beats: [] },
+        // script.js registers save/resume listeners at load; the engine itself
+        // never needs a real DOM here.
+        document: { addEventListener() {}, removeEventListener() {}, visibilityState: 'visible' },
+        localStorage: { getItem: () => null, setItem() {}, removeItem() {} },
+        addEventListener() {}, removeEventListener() {}
+    };
+    box.window = box;
     const ctx = vm.createContext(box);
     vm.runInContext(`
       const GameView = {

@@ -57,6 +57,12 @@ const gameState = {
 let flowSession = 0;
 let computerWatchdog = null;
 let matchHistoryRecorded = false;
+let matchCounter = 0;
+
+function newMatchId() {
+    matchCounter += 1;
+    return `m-${Date.now().toString(36)}-${matchCounter.toString(36)}`;
+}
 
 function runBeat(beat, payload, next) {
     const session = flowSession;
@@ -76,7 +82,8 @@ function showGameOver(winner) {
     GameView.showGameOver(winner, {
         player: gameState.player.score,
         computer: gameState.computer.score,
-        target: gameState.matchTarget
+        target: gameState.matchTarget,
+        reward: gameState.lastReward || null
     });
 }
 
@@ -1368,6 +1375,10 @@ function checkGameEnd() {
         clearSavedMatch();
         if (!matchHistoryRecorded) {
             matchHistoryRecorded = true;
+            const matchId = gameState.matchId || (gameState.matchId = newMatchId());
+            const trumps = Array.isArray(gameState.roundTrumps) ? gameState.roundTrumps.slice() : [];
+            const playedAt = Date.now();
+            gameState.lastReward = null;
             if (window.MatchHistory) {
                 window.MatchHistory.add({
                     result: playerWon ? 'win' : 'loss',
@@ -1375,9 +1386,22 @@ function checkGameEnd() {
                     computerScore: gameState.computer.score,
                     target,
                     difficulty: gameState.difficulty,
-                    trumps: Array.isArray(gameState.roundTrumps) ? gameState.roundTrumps.slice() : [],
-                    playedAt: Date.now()
+                    trumps,
+                    playedAt
                 });
+            }
+            if (window.TableProfile) {
+                const recorded = window.TableProfile.recordMatch({
+                    id: matchId,
+                    result: playerWon ? 'win' : 'loss',
+                    difficulty: gameState.difficulty,
+                    target,
+                    trumps,
+                    playedAt
+                });
+                if (recorded && recorded.reward) {
+                    gameState.lastReward = { ...recorded.reward, difficulty: gameState.difficulty };
+                }
             }
         }
         addToLog(`Match complete. ${winner === 'Player' ? 'You win' : 'Anne wins'} ${playerWon ? gameState.player.score : gameState.computer.score} to ${playerWon ? gameState.computer.score : gameState.player.score} (first to ${target}).`, 'trick-won');
@@ -1589,6 +1613,8 @@ function startGame() {
     gameState.gameStarted = true;
     gameState.gameOver = false;
     matchHistoryRecorded = false;
+    gameState.matchId = newMatchId();
+    gameState.lastReward = null;
     gameState.matchTarget = gameState.pendingMatchTarget;
     // startNewRound resets the table and, for the first round of a match, opens
     // with the toss. The shuffle that follows the toss is its own beat.
@@ -1623,6 +1649,8 @@ function restartGame() {
     gameState.isFirstRound = true;  // Reset for coin toss
     gameState.coinTossWinner = null;
     gameState.roundTrumps = [];
+    gameState.matchId = null;
+    gameState.lastReward = null;
     matchHistoryRecorded = false;
 
     // A new match has to forget the previous deal, not just the table DOM.
