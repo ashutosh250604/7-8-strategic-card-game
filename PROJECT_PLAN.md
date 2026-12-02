@@ -43,11 +43,18 @@ The game should feel like a finished product, not a demo or a collection of unre
   with the human, the next hand alternates the starter, and New asks before
   clearing the match. No wallet award, saved match history, account or network
   mode was added. The page boots from `file://` as a folder game.
+- **Mobile floors (December 2, 2026).** At 320 the hand and piles sit at
+  52×73, every touch control is at least 36px and the table labels are at least
+  10.5px, with a 12px felt gutter at 320 and 14px at 360/390. The controller
+  drops the unused `resultMode` and `SUIT_WORD` state, guards modal open/close
+  against stacking, traps Tab inside an open sheet and returns focus to a live
+  opener.
 - **Verified.** `tests/gin-rules.js` 37/37 (deck, meld search, deadwood, runs,
   layoffs, draw/discard, knock, gin, undercut, stock exhaustion, target scoring
-  and a full AI match); `tests/gin-browser.js` 39/39 (deal, take/draw, select,
-  discard, AI turn return, 320x568 / 390x844 / 1440x900 fit, knock and match
-  results, next hand, rematch, rules, `file://` boot, no console or request
+  and a full AI match); `tests/gin-browser.js` 63/63 (deal, take/draw, select,
+  discard, AI turn return, the 320x568 / 360x800 / 390x844 / 1440x900 fit with
+  52×73 cards, 36px controls and 10.5px labels, knock and match results, next
+  hand, rematch, rules, modal focus, `file://` boot, no console or request
   errors). The launcher suite is rerun after the live-tile count change.
 - **Icons.** The supplied crown, cards and chips artwork now supplies the
   favicon (16/32/ICO), 180px Apple touch icon, 192/512 installation icons and a
