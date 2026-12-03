@@ -138,6 +138,13 @@ function check(label, condition, detail) {
         check('deal enters the left pass', passing.phase === 'passing' && passing.round === 1 && passing.direction === 'left', passing);
         check('pass panel and thirteen cards are visible', passing.panel && passing.hand === 13 && passing.startHidden, passing);
         check('pass panel names the target and starts empty', /Mala/.test(passing.copy) && /0 \/ 3/.test(passing.count) && passing.disabled, passing);
+        const hostDeal = await page.evaluate(() => ({
+            host: !!window.TableHost,
+            toast: document.getElementById('k-toast').textContent,
+            saved: !!localStorage.getItem('78-kaali-save-v1')
+        }));
+        check('Anne speaks at the deal and the live round is checkpointed',
+            hostDeal.host && hostDeal.toast.length > 20 && hostDeal.saved, hostDeal);
 
         const faces = await page.evaluate(() => ({
             indexes: document.querySelectorAll('#k-hand .tc-idx').length,
@@ -288,12 +295,18 @@ function check(label, condition, detail) {
             button: document.getElementById('k-result-next').textContent,
             copy: document.getElementById('k-result-copy').textContent,
             rewardHidden: document.getElementById('k-result-reward').hidden,
-            balance: TableProfile.get().balance
+            balance: TableProfile.get().balance,
+            history: TableHistory.read('kaali')[0] || null,
+            saved: localStorage.getItem('78-kaali-save-v1')
         }));
         check('match result names the low-score winner', /Mala takes the table/i.test(matchResult.title), matchResult);
         check('match result offers a rematch', /Play again/i.test(matchResult.button), matchResult);
         check('match copy states the low-score rule', /Lowest total/i.test(matchResult.copy), matchResult);
         check('a loss records the match without minting coins', matchResult.rewardHidden && matchResult.balance === 0, matchResult);
+        check('a finished Kaali match enters the local history and clears its save',
+            matchResult.history && matchResult.history.game === 'kaali' && matchResult.history.result === 'loss' &&
+            matchResult.history.scores.join(',') === '101,20,30,40' && matchResult.saved === null,
+            { history: matchResult.history, saved: matchResult.saved });
 
         await page.click('#k-result-next');
         await page.waitForFunction(() => KaaliGame.state.round === 1 && KaaliGame.state.phase === 'passing', { timeout: 4000 });
@@ -303,6 +316,112 @@ function check(label, condition, detail) {
             phase: KaaliGame.state.phase
         }));
         check('play again clears the scores and deals', rematch.round === 1 && rematch.scores.every((s) => s === 0) && rematch.phase === 'passing', rematch);
+
+        // A refresh before the last pass must keep all four hands and the scores.
+        const beforeReload = await page.evaluate(() => {
+            const s = KaaliGame.state;
+            s.round = 3;
+            s.scores = [11, 22, 33, 44];
+            KaaliGame.render();
+            return {
+                phase: s.phase,
+                round: s.round,
+                scores: s.scores.slice(),
+                direction: s.passDirection,
+                hands: s.hands.map((hand) => hand.slice()),
+                leader: s.leader,
+                turn: s.turn,
+                saved: !!localStorage.getItem('78-kaali-save-v1')
+            };
+        });
+        await page.reload({ waitUntil: 'load' });
+        await page.waitForFunction(() => typeof KaaliGame !== 'undefined' && KaaliGame.state.phase !== 'idle', { timeout: 8000 });
+        const afterReload = await page.evaluate(() => {
+            const s = KaaliGame.state;
+            return {
+                phase: s.phase,
+                round: s.round,
+                scores: s.scores.slice(),
+                direction: s.passDirection,
+                hands: s.hands.map((hand) => hand.slice()),
+                leader: s.leader,
+                turn: s.turn,
+                handCards: document.querySelectorAll('#k-hand .k-card').length,
+                passPanel: !document.getElementById('k-pass').hidden,
+                startHidden: document.getElementById('k-start').hidden,
+                toast: document.getElementById('k-toast').textContent
+            };
+        });
+        const restoredState = {
+            phase: afterReload.phase,
+            round: afterReload.round,
+            scores: afterReload.scores,
+            direction: afterReload.direction,
+            hands: afterReload.hands,
+            leader: afterReload.leader,
+            turn: afterReload.turn
+        };
+        const savedState = {
+            phase: beforeReload.phase,
+            round: beforeReload.round,
+            scores: beforeReload.scores,
+            direction: beforeReload.direction,
+            hands: beforeReload.hands,
+            leader: beforeReload.leader,
+            turn: beforeReload.turn
+        };
+        check('a reload restores a live Kaali round card for card',
+            beforeReload.saved && JSON.stringify(restoredState) === JSON.stringify(savedState), { beforeReload, afterReload });
+        check('the restored round shows its thirteen cards and pass panel',
+            afterReload.startHidden && afterReload.handCards === 13 && afterReload.passPanel && /restored/i.test(afterReload.toast), afterReload);
+
+        await page.click('#k-club');
+        await page.waitForFunction(() => !document.getElementById('club-layer').hidden, { timeout: 2000 });
+        const kaaliHistory = await page.evaluate(() => ({
+            hidden: document.getElementById('club-matches').hidden,
+            count: document.querySelectorAll('#club-matches-list .club-match').length,
+            text: document.getElementById('club-matches-list').textContent
+        }));
+        check('the club profile lists the finished Kaali match after a reload',
+            !kaaliHistory.hidden && kaaliHistory.count === 1 && /Kaali Ki Begum/.test(kaaliHistory.text) && /101/.test(kaaliHistory.text), kaaliHistory);
+        await page.keyboard.press('Escape');
+        await page.waitForFunction(() => document.getElementById('club-layer').hidden, { timeout: 2000 });
+
+        // A scored round must reopen its result sheet after a reload.
+        const roundOver = await page.evaluate(() => {
+            const s = KaaliGame.state;
+            s.round = 4;
+            s.phase = 'round-over';
+            s.scores = [40, 50, 30, 20];
+            s.hands = [[], [], [], []];
+            s.trick = [];
+            s.trickCount = 13;
+            s.roundPoints = [7, 13, 0, 6];
+            s.roundScores = { points: [7, 13, 0, 6], raw: [7, 13, 0, 6], shooter: null };
+            s.matchWinner = null;
+            KaaliGame.render();
+            KaaliGame.showResult();
+            return {
+                saved: !!localStorage.getItem('78-kaali-save-v1'),
+                title: document.getElementById('k-result-title').textContent
+            };
+        });
+        check('a completed Kaali round is saved as a round-over checkpoint',
+            roundOver.saved && /hand is scored/i.test(roundOver.title), roundOver);
+        await page.reload({ waitUntil: 'load' });
+        await page.waitForFunction(() => typeof KaaliGame !== 'undefined' && KaaliGame.state.phase === 'round-over'
+            && getComputedStyle(document.getElementById('k-result-modal')).display !== 'none', { timeout: 8000 });
+        const restoredRound = await page.evaluate(() => ({
+            title: document.getElementById('k-result-title').textContent,
+            kicker: document.getElementById('k-result-kicker').textContent,
+            rows: document.querySelectorAll('#k-result-scores .k-result-row').length,
+            saved: !!localStorage.getItem('78-kaali-save-v1')
+        }));
+        check('a round-over reload reopens the Kaali result sheet',
+            /hand is scored/i.test(restoredRound.title) && /Round 4/.test(restoredRound.kicker) && restoredRound.rows === 5 && restoredRound.saved,
+            restoredRound);
+        await page.click('#k-result-next');
+        await page.waitForFunction(() => KaaliGame.state.round === 5 && KaaliGame.state.phase === 'passing', { timeout: 4000 });
 
         // Rules dialog.
         await page.click('#k-rules');
@@ -316,6 +435,44 @@ function check(label, condition, detail) {
         await page.click('#k-rules-close');
         await sleep(180);
         check('rules close', await page.$eval('#k-rules-modal', (el) => getComputedStyle(el).display === 'none'));
+
+        // A malformed result is rejected before the result sheet can index it.
+        const malformed = await page.evaluate(() => {
+            // The pagehide checkpoint would otherwise replace the payload with
+            // the live round before the reload; pin this reload to the corrupt save.
+            if (window.TableSession) window.TableSession.save = () => false;
+            const s = KaaliGame.state;
+            const state = {
+                names: s.names.slice(),
+                scores: s.scores.slice(),
+                round: s.round,
+                target: 100,
+                phase: 'round-over',
+                hands: [[], [], [], []],
+                passDirection: s.passDirection,
+                passes: s.passes.map((pass) => (pass ? pass.slice() : null)),
+                leader: null,
+                turn: null,
+                trick: [],
+                heartsBroken: s.heartsBroken,
+                trickCount: 13,
+                roundPoints: [7, 13, 0, 6],
+                roundScores: { points: 'not-an-array', raw: [7, 13, 0, 6], shooter: null },
+                matchWinner: null,
+                matchId: null
+            };
+            localStorage.setItem('78-kaali-save-v1', JSON.stringify({ v: 1, savedAt: Date.now(), state }));
+            return true;
+        });
+        await page.reload({ waitUntil: 'load' });
+        await page.waitForFunction(() => typeof KaaliGame !== 'undefined', { timeout: 8000 });
+        const rejected = await page.evaluate(() => ({
+            phase: KaaliGame.state.phase,
+            startVisible: getComputedStyle(document.getElementById('k-start')).display !== 'none',
+            saved: localStorage.getItem('78-kaali-save-v1')
+        }));
+        check('a corrupt Kaali round result is dropped instead of opening a broken sheet',
+            malformed && rejected.phase === 'idle' && rejected.startVisible && rejected.saved === null, rejected);
 
         // The new page must remain a folder game: no build, no server-only APIs.
         const fileUrl = require('url').pathToFileURL(path.join(root, gamePath)).href;

@@ -1,10 +1,9 @@
 /*
  * club.js - the local player's club, coins and deck store.
  *
- * One shared sheet for the whole collection. The 7-8 table keeps its original
- * in-page profile and store; Gin Rummy, Kaali Ki Begum and the collection home
- * use this lighter, injected version so the wallet and deck themes are present
- * everywhere without duplicating store logic.
+ * One shared sheet for the whole collection. 7-8, Gin Rummy, Kaali Ki Begum
+ * and the collection home all use this injected version, so the wallet, decks,
+ * daily bonus and host-voice preference exist once instead of once per table.
  *
  * All state lives in profile.js. This file only paints it, asks it to buy or
  * equip a deck, and claims the local daily table bonus.
@@ -28,6 +27,8 @@
     let openKind = null;
     let lastFocus = null;
     let pendingBuy = null;
+    let currentGame = null;
+    let underlay = null;
 
     const profile = () => (window.TableProfile ? TableProfile.get() : null);
     const dailyAmount = () => (window.TableProfile && TableProfile.DAILY_CLAIM) || DAILY_FALLBACK;
@@ -188,12 +189,21 @@
             <b id="club-profile-name">You</b>
             <span id="club-profile-rank">Level 1, Newcomer</span>
         </div>
+        <button class="club-link club-name-edit" id="club-name-edit" type="button">Change</button>
         <span class="club-coin-pill">
             <span class="club-coin-dot" aria-hidden="true"></span>
             <b data-club-coins>0</b>
             <span>coins</span>
         </span>
     </div>
+    <form class="club-name-form" id="club-name-form" hidden>
+        <label for="club-name-input">Display name</label>
+        <div class="club-name-row">
+            <input id="club-name-input" name="display-name" type="text" maxlength="16" autocomplete="nickname" spellcheck="false">
+            <button class="club-claim" type="submit">Save</button>
+            <button class="club-link" id="club-name-cancel" type="button">Cancel</button>
+        </div>
+    </form>
     <dl class="club-stats" aria-label="All-time record on this device">
         <div><dt>Matches</dt><dd data-club-stat="matches">0</dd></div>
         <div><dt>Wins</dt><dd data-club-stat="wins">0</dd></div>
@@ -216,6 +226,17 @@
         <button class="club-claim" type="button" data-club-daily>Claim ${dailyAmount()}</button>
     </div>
     <p class="club-daily-note" id="club-daily-note" role="status" aria-live="polite"></p>
+    <div class="club-voice-row" id="club-voice-row">
+        <div>
+            <span>Anne's voice</span>
+            <b>Spoken lines at the table</b>
+        </div>
+        <button class="club-claim" id="club-voice-toggle" type="button" aria-pressed="false">Off</button>
+    </div>
+    <section class="club-matches" id="club-matches" aria-labelledby="club-matches-title">
+        <h3 id="club-matches-title">Recent matches</h3>
+        <div id="club-matches-list"></div>
+    </section>
     <p class="club-note">Coins come from playing. They buy card decks and never change a rule.</p>
 </section>
 <section class="club-sheet club-store-sheet" id="club-store" role="dialog" aria-modal="true" aria-labelledby="club-store-title" hidden>
@@ -264,6 +285,67 @@
         const note = $('#club-daily-note');
         if (note) note.textContent = claimedToday(p) ? 'Bonus claimed today.' : '';
         paintDaily(layer, p);
+        paintVoice();
+        renderMatches();
+    }
+
+    function paintVoice() {
+        const row = $('#club-voice-row');
+        const button = $('#club-voice-toggle');
+        if (!row || !button) return;
+        if (!window.TableSettings) {
+            row.hidden = true;
+            return;
+        }
+        row.hidden = false;
+        const prefs = window.TableSettings.get();
+        const on = prefs.voice !== false && prefs.sound !== false;
+        button.textContent = on ? 'On' : 'Off';
+        button.setAttribute('aria-pressed', String(on));
+        button.setAttribute('aria-label', on ? 'Turn Anne\'s voice off' : 'Turn Anne\'s voice on');
+    }
+
+    function renderMatches() {
+        const section = $('#club-matches');
+        if (!section) return;
+        const perGame = currentGame === 'gin' || currentGame === 'kaali';
+        if (currentGame && !perGame) {
+            section.hidden = true;
+            return;
+        }
+        if (!window.TableHistory) {
+            section.hidden = true;
+            return;
+        }
+        section.hidden = false;
+        const title = section.querySelector('h3');
+        if (title) title.textContent = perGame ? `Recent ${TableHistory.gameName(currentGame)} matches` : 'Recent matches';
+        TableHistory.render($('#club-matches-list'), perGame ? currentGame : undefined);
+    }
+
+    function showNameForm() {
+        const form = $('#club-name-form');
+        const input = $('#club-name-input');
+        const p = profile();
+        if (!form || !input || !p) return;
+        form.hidden = false;
+        input.value = p.name;
+        input.focus();
+        input.select();
+    }
+
+    function hideNameForm() {
+        const form = $('#club-name-form');
+        if (form) form.hidden = true;
+    }
+
+    function toggleVoice() {
+        if (!window.TableSettings) return;
+        const prefs = window.TableSettings.get();
+        const next = prefs.voice === false;
+        window.TableSettings.update({ voice: next });
+        paintVoice();
+        if (next && window.AnneVoice) window.AnneVoice.greet();
     }
 
     function setStatus(text, tone) {
@@ -333,8 +415,18 @@ ${deckPreview(deck.id)}
         const profileSheet = $('#club-profile');
         const storeSheet = $('#club-store');
         if (!layer || !profileSheet || !storeSheet) return;
-        if (layer.hidden) lastFocus = origin || document.activeElement;
+        if (layer.hidden) {
+            lastFocus = origin || document.activeElement;
+            // 7-8 opens the club from its Settings sheet. Put that dialog away
+            // so two modal focus scopes are never live at once; restore it on close.
+            const settings = document.getElementById('settings-modal');
+            if (settings && getComputedStyle(settings).display !== 'none') {
+                underlay = settings;
+                settings.style.display = 'none';
+            }
+        }
         openKind = kind === 'store' ? 'store' : 'profile';
+        hideNameForm();
         profileSheet.hidden = openKind !== 'profile';
         storeSheet.hidden = openKind !== 'store';
         layer.hidden = false;
@@ -355,6 +447,10 @@ ${deckPreview(deck.id)}
         if (!layer || layer.hidden) return;
         layer.hidden = true;
         openKind = null;
+        if (underlay) {
+            underlay.style.display = 'flex';
+            underlay = null;
+        }
         clearConfirm();
         document.documentElement.classList.remove('club-open');
         const origin = lastFocus;
@@ -450,6 +546,18 @@ ${deckPreview(deck.id)}
             close();
             return;
         }
+        if (target.closest('#club-name-edit')) {
+            showNameForm();
+            return;
+        }
+        if (target.closest('#club-name-cancel')) {
+            hideNameForm();
+            return;
+        }
+        if (target.closest('#club-voice-toggle')) {
+            toggleVoice();
+            return;
+        }
         const openTarget = target.closest('[data-club-open]');
         if (openTarget) {
             event.preventDefault();
@@ -493,16 +601,37 @@ ${deckPreview(deck.id)}
     }
 
     function init() {
+        currentGame = (document.body && document.body.getAttribute('data-table-game')) || null;
         inject();
         renderAll();
         document.addEventListener('click', onClick);
         document.addEventListener('keydown', onKeydown);
         document.addEventListener('tableprofile:change', renderAll);
+        document.addEventListener('tablesettings:change', paintVoice);
+        document.addEventListener('submit', (event) => {
+            if (!event.target || event.target.id !== 'club-name-form') return;
+            event.preventDefault();
+            if (!window.TableProfile) return;
+            const input = $('#club-name-input');
+            const name = TableProfile.rename(input ? input.value : '');
+            hideNameForm();
+            applyProfile();
+            const edit = $('#club-name-edit');
+            if (edit) {
+                edit.focus({ preventScroll: true });
+                const status = $('#club-daily-note');
+                if (status) status.textContent = `Name saved as ${name}.`;
+            }
+        });
         window.TableClub = {
             openProfile: (origin) => setOpen('profile', origin),
             openStore: (origin) => setOpen('store', origin),
             close,
             refresh: renderAll,
+            setGame: (game) => {
+                currentGame = game || null;
+                if (openKind === 'profile') renderMatches();
+            },
             nextMatchId,
             settleMatch
         };

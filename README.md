@@ -34,13 +34,13 @@ playing without a lobby or an account.
 - 14 local sound slots (13 effects plus the match-point cue) with synthesised fallbacks, recorded files over both localhost and `file://`, master volume, mute and persisted preferences
 - 3D coin toss with heads and tails faces, plus an in-app Calm motion setting that shortens every beat
 - Optional haptics on browsers that support vibration, with a setting and a clear unsupported state
-- Automatic local save/resume: refreshing or closing the tab reopens the same settled deal, trick and score; a new match deliberately clears it
-- Local match history: Settings → Match history keeps the eight most recent finished matches on this device, with result, score, target, per-round trump calls and date, plus a compact summary of matches, record, win rate and total trump calls. No account or network
+- Automatic local save/resume on 7–8, Gin Rummy and Kaali Ki Begum: refreshing or closing the tab reopens the same settled deal, trick/round and score; a new match deliberately clears it
+- Local match history: Settings → Match history keeps 7–8's eight most recent finished matches with result, score, target, per-round trump calls and date, plus a compact summary. Gin Rummy and Kaali Ki Begum keep their finished matches in the shared club profile, newest first. No account or network
 - Victory and defeat screens with the final score, Anne's reaction, optional canvas fireworks on a win (off by default; enable in Settings) and a one-click rematch
 - Optional interactive tutorial: trump choice, the 8-vs-7 target, and follow-suit
 - Live first-round coaching after the tour: a recommendation from your real hand, then your first real follow-suit decision
 - **Rules** in the game HUD (Settings on phones) and a **Deal the cards** start (no lobby, no account)
-- A local club across the collection: a gamified homepage dashboard (rank, wins, matches, streak, progress, equipped deck, daily bonus), five cosmetic decks, and a 25-coin daily table bonus. Wins pay 60–160 coins in 7–8, 100 in Gin Rummy and 120 in Kaali Ki Begum; decks change the felt, rail and card back, never the rules
+- A local club across the collection, including 7–8: one profile/store sheet with a gamified homepage dashboard (rank, wins, matches, streak, progress, equipped deck, daily bonus), five cosmetic decks, display-name editing, a voice toggle and a 25-coin daily table bonus. Wins pay 60–160 coins in 7–8, 100 in Gin Rummy and 120 in Kaali Ki Begum; decks change the felt, rail and card back, never the rules
 - Game log to track moves, safe restart confirmation, keyboard play and an in-app Calm mode
 - Works on mobile: the whole table fits 320×568, 360×800, 390×664, 390×844 and 844×390 without page scrolling. Cards are 52–66px wide, HUD controls are 36–42px, labels stay at 10.5px or larger, and a first tap selects and highlights a card with an in-place “tap again” cue. On phones the trump sheet is anchored above the hand, so all five cards stay visible while choosing
 

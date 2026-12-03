@@ -28,6 +28,8 @@
     let lastFocused = null;
     let matchId = null;
     let riffleBusy = false;
+    let resultAnnounced = null;
+    let passPromptRound = 0;
 
     const SUIT_WORD = { S: 'spades', H: 'hearts', D: 'diamonds', C: 'clubs' };
 
@@ -133,6 +135,7 @@
         renderPass();
         renderStatus();
         updateSoundButton();
+        persistMatch();
     }
 
     function renderSeats() {
@@ -225,6 +228,13 @@
         const target = E.passTarget(0, game.passDirection);
         const direction = { left: 'left', right: 'right', across: 'across' }[game.passDirection] || 'on';
         $('k-pass-copy').textContent = `Pass 3 cards to ${nameOf(target)} (${direction}).`;
+        if (window.TableHost && passPromptRound !== game.round) {
+            passPromptRound = game.round;
+            TableHost.say('pass', 'neutral', {
+                name: nameOf(target),
+                direction: direction === 'on' ? 'there' : direction
+            });
+        }
         $('k-pass-count').textContent = `${selected.size} / 3 selected`;
         $('k-pass-confirm').disabled = selected.size !== 3;
         $('k-pass-confirm').textContent = game.passDirection === 'across'
@@ -289,6 +299,183 @@
         button.setAttribute('aria-label', soundOn ? 'Mute sound' : 'Unmute sound');
         button.title = soundOn ? 'Mute sound' : 'Unmute sound';
         button.classList.toggle('is-muted', !soundOn);
+    }
+
+    // ----------------------------------------------------------------- session
+    function persistMatch() {
+        if (!window.TableSession) return;
+        TableSession.save('kaali', snapshotMatch());
+    }
+
+    function snapshotMatch() {
+        if (game.phase === 'idle' || game.phase === 'match-over') return null;
+        return {
+            names: game.names.slice(),
+            scores: game.scores.slice(),
+            round: game.round,
+            target: game.target,
+            phase: game.phase,
+            hands: game.hands.map((hand) => hand.slice()),
+            passDirection: game.passDirection,
+            passes: game.passes.map((pass) => (pass ? pass.slice() : null)),
+            leader: game.leader,
+            turn: game.turn,
+            trick: game.trick.map((entry) => ({ player: entry.player, card: entry.card })),
+            heartsBroken: !!game.heartsBroken,
+            trickCount: game.trickCount,
+            roundPoints: game.roundPoints.slice(),
+            roundScores: game.roundScores,
+            matchWinner: game.matchWinner,
+            matchId
+        };
+    }
+
+    // The round sheet reads points and the shooter directly from this object.
+    // Accept only the shape finishRound() writes, with every point accounted for.
+    function parseRoundScores(raw) {
+        if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
+        if (!Array.isArray(raw.points) || raw.points.length !== 4) return null;
+        if (!Array.isArray(raw.raw) || raw.raw.length !== 4) return null;
+        if (!raw.points.every((points) => Number.isInteger(points) && points >= 0 && points <= 26)) return null;
+        if (!raw.raw.every((points) => Number.isInteger(points) && points >= 0 && points <= 26)) return null;
+        if (raw.shooter !== null && (!Number.isInteger(raw.shooter) || raw.shooter < 0 || raw.shooter > 3)) return null;
+
+        if (raw.shooter === null) {
+            if (raw.points.some((points, player) => points !== raw.raw[player])) return null;
+        } else {
+            if (raw.raw[raw.shooter] !== 26 || raw.points[raw.shooter] !== 0) return null;
+            if (raw.raw.some((points, player) => player !== raw.shooter && points !== 0)) return null;
+            if (raw.points.some((points, player) => player !== raw.shooter && points !== 26)) return null;
+        }
+        return { points: raw.points.slice(), raw: raw.raw.slice(), shooter: raw.shooter };
+    }
+
+    // localStorage is user-editable. Every card, count and phase is checked
+    // before a restored table is allowed to draw itself.
+    function parseSavedKaali(raw) {
+        if (!raw || typeof raw !== 'object') return null;
+        if (!['passing', 'playing', 'round-over'].includes(raw.phase)) return null;
+        if (!Array.isArray(raw.hands) || raw.hands.length !== 4) return null;
+        if (!Array.isArray(raw.scores) || raw.scores.length !== 4) return null;
+        if (!raw.scores.every((score) => Number.isInteger(score) && score >= 0 && score <= 999)) return null;
+        if (Number(raw.target) !== 100) return null;
+        const round = Number(raw.round);
+        if (!Number.isInteger(round) || round < 1 || round > 99) return null;
+
+        const pool = new Set(E.makeDeck());
+        const seen = new Set();
+        const readCards = (list, max) => {
+            if (!Array.isArray(list) || list.length > max) return null;
+            const out = [];
+            for (const card of list) {
+                if (typeof card !== 'string' || !pool.has(card) || seen.has(card)) return null;
+                seen.add(card);
+                out.push(card);
+            }
+            return out;
+        };
+        const hands = raw.hands.map((hand) => readCards(hand, 13));
+        if (hands.some((hand) => !hand)) return null;
+        if (!Array.isArray(raw.trick) || raw.trick.length > 3) return null;
+        const trick = [];
+        for (const entry of raw.trick) {
+            if (!entry || typeof entry !== 'object') return null;
+            if (!Number.isInteger(entry.player) || entry.player < 0 || entry.player > 3) return null;
+            const cards = readCards([entry.card], 1);
+            if (!cards) return null;
+            trick.push({ player: entry.player, card: cards[0] });
+        }
+        const trickCount = Number(raw.trickCount);
+        if (!Number.isInteger(trickCount) || trickCount < 0 || trickCount > 13) return null;
+        if (seen.size !== 52 - trickCount * 4) return null;
+        if (!Array.isArray(raw.roundPoints) || raw.roundPoints.length !== 4) return null;
+        if (!raw.roundPoints.every((points) => Number.isInteger(points) && points >= 0 && points <= 26)) return null;
+
+        const passDirection = ['left', 'right', 'across', 'hold'].includes(raw.passDirection)
+            ? raw.passDirection
+            : null;
+        if (!passDirection) return null;
+        if (!Array.isArray(raw.passes) || raw.passes.length !== 4) return null;
+        const passes = [];
+        for (const pass of raw.passes) {
+            if (pass === null || pass === undefined) {
+                passes.push(null);
+            } else if (Array.isArray(pass) && pass.length === 3 && new Set(pass).size === 3
+                && pass.every((card) => pool.has(card))) {
+                passes.push(pass.slice());
+            } else {
+                return null;
+            }
+        }
+
+        if (raw.phase === 'passing') {
+            if (passDirection === 'hold') return null;
+            if (trick.length || trickCount !== 0) return null;
+            if (hands.some((hand) => hand.length !== 13)) return null;
+        }
+        if (raw.phase === 'playing') {
+            if (trickCount > 12) return null;
+            if (!Number.isInteger(raw.turn) || raw.turn < 0 || raw.turn > 3) return null;
+            if (!Number.isInteger(raw.leader) || raw.leader < 0 || raw.leader > 3) return null;
+            if (!trick.length && raw.turn !== raw.leader) return null;
+            if (trick.length && raw.turn === trick[trick.length - 1].player) return null;
+        }
+        let roundScores = null;
+        if (raw.phase === 'round-over') {
+            if (trick.length) return null;
+            roundScores = parseRoundScores(raw.roundScores);
+            if (!roundScores) return null;
+            if (roundScores.raw.some((points, player) => points !== raw.roundPoints[player])) return null;
+        } else if (raw.roundScores) {
+            return null;
+        }
+
+        const winner = [0, 1, 2, 3].includes(raw.matchWinner) ? raw.matchWinner : null;
+        return {
+            names: Array.isArray(raw.names) && raw.names.length === 4
+                ? raw.names.map((name) => (window.TableProfile ? TableProfile.cleanName(name) : String(name || 'Player').slice(0, 16)))
+                : [playerName].concat(AI_NAMES),
+            scores: raw.scores.slice(),
+            round,
+            target: 100,
+            phase: raw.phase,
+            hands,
+            passDirection,
+            passes,
+            leader: Number.isInteger(raw.leader) ? raw.leader : null,
+            turn: raw.phase === 'playing' ? raw.turn : null,
+            trick,
+            heartsBroken: raw.heartsBroken === true,
+            trickCount,
+            roundPoints: raw.roundPoints.slice(),
+            roundScores,
+            matchWinner: winner,
+            lastTrick: null,
+            rng: Math.random,
+            matchId: typeof raw.matchId === 'string' && raw.matchId.length <= 80 ? raw.matchId : null
+        };
+    }
+
+    function restoreMatch() {
+        if (!window.TableSession) return false;
+        const saved = TableSession.load('kaali', parseSavedKaali);
+        if (!saved) return false;
+        game = saved;
+        game.names[0] = playerName;
+        matchId = saved.matchId || null;
+        selected.clear();
+        busy = false;
+        paused = false;
+        displayTrick = null;
+        stepToken += 1;
+        clearTimeout(aiTimer);
+        render();
+        toast('Saved match restored. Your table is where you left it.');
+        if (game.phase === 'round-over') showResult();
+        else if (game.phase === 'passing') focusFirstPlayable();
+        else if (game.turn !== 0) scheduleAI(760);
+        else focusFirstPlayable();
+        return true;
     }
 
     // -------------------------------------------------------------------- turn
@@ -402,6 +589,10 @@
     }
 
     function afterTrick(result) {
+        if (result.lastTrick && window.TableHost) {
+            const queen = result.lastTrick.cards.find((entry) => entry.card === 'QS');
+            if (queen && result.lastTrick.winner === 0) TableHost.say('queen', 'sorry', { points: 13 });
+        }
         if (game.phase === 'round-over' || game.phase === 'match-over') {
             busy = false;
             render();
@@ -509,8 +700,37 @@
         }));
         buildResultRows(rows, shooter, game.scores.indexOf(low));
         $('k-result-next').textContent = isMatch ? 'Play again' : 'Next round';
-        if (isMatch) paintMatchReward(winner);
+        if (isMatch) {
+            paintMatchReward(winner);
+            if (window.TableHistory && matchId) {
+                TableHistory.add({
+                    id: matchId,
+                    game: 'kaali',
+                    result: winner === 0 ? 'win' : 'loss',
+                    scores: game.scores.slice(),
+                    names: game.names.slice(),
+                    rounds: game.round,
+                    playedAt: Date.now()
+                });
+            }
+        }
+        const resultKey = `${game.round}:${game.phase}:${game.scores.join('-')}`;
+        if (resultKey !== resultAnnounced) {
+            resultAnnounced = resultKey;
+            if (window.TableHost) {
+                if (isMatch) {
+                    TableHost.say(winner === 0 ? 'matchWin' : 'matchLoss', winner === 0 ? 'impressed' : 'tease', {
+                        name: nameOf(winner)
+                    });
+                } else if (shooter === 0) {
+                    TableHost.say('moon', 'impressed');
+                } else if (shooter !== null) {
+                    TableHost.say('moonAgainst', 'sorry', { name: nameOf(shooter) });
+                }
+            }
+        }
         openModal('k-result-modal');
+        persistMatch();
         if (isMatch) {
             sfx(winner === 0 ? 'victory' : 'defeat');
             haptic(winner === 0 ? 'victory' : 'defeat');
@@ -552,7 +772,15 @@
         closeModal('k-rules-modal');
         game = E.createGame({ names: [playerName].concat(AI_NAMES) });
         E.startMatch(game);
+        resultAnnounced = null;
+        passPromptRound = 0;
         render();
+        if (window.TableHost) {
+            TableHost.reset();
+            TableHost.say('welcome', 'happy', {
+                direction: game.passDirection === 'hold' ? 'no cards this round' : game.passDirection
+            });
+        }
         haptic('deal');
         if (game.phase === 'playing' && game.turn !== 0) scheduleAI(850);
         else focusFirstPlayable();
@@ -695,5 +923,7 @@
     };
 
     updateSoundButton();
-    render();
+    if (window.TableHost) TableHost.init({ game: 'kaali', show: toast });
+    if (window.TableSession) TableSession.watch(persistMatch);
+    if (!restoreMatch()) render();
 })();

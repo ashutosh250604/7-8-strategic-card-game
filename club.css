@@ -200,6 +200,138 @@ html.club-open body { overflow: hidden; }
 }
 .club-link:hover { color: var(--gold-bright, #efd8a4); }
 
+/* ------------------------------------------------------------- header pill */
+.club-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    min-height: 30px;
+    padding: 0 9px;
+    border: 1px solid rgba(201, 163, 92, .3);
+    border-radius: 999px;
+    background: rgba(0, 0, 0, .26);
+    color: var(--cream, #f7eeda);
+    font: 700 11px/1 var(--font-ui, "Manrope", system-ui, sans-serif);
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+}
+.club-pill:hover,
+.club-pill:focus-visible { border-color: rgba(239, 216, 164, .6); background: rgba(201, 163, 92, .14); }
+.club-pill:focus-visible { outline: 2px solid var(--gold-bright, #efd8a4); outline-offset: 2px; }
+.club-pill b { font-weight: 700; font-variant-numeric: tabular-nums; }
+.club-pill .club-coin-dot {
+    width: 11px;
+    height: 11px;
+    flex: none;
+    border-radius: 50%;
+    background: radial-gradient(circle at 35% 30%, #f8e7b0, #c9a35c 62%, #8a6428);
+    box-shadow: 0 0 0 1px rgba(0, 0, 0, .3) inset;
+}
+
+/* --------------------------------------------------------------- name form */
+.club-name-edit { margin-left: 4px; }
+.club-name-form {
+    margin: 10px 0 0;
+    padding: 10px 11px;
+    border: 1px solid rgba(201, 163, 92, .22);
+    border-radius: 10px;
+    background: rgba(0, 0, 0, .18);
+}
+.club-name-form[hidden] { display: none; }
+.club-name-form label {
+    display: block;
+    margin-bottom: 6px;
+    color: var(--arc-mute, #b7a78e);
+    font: 600 8.5px/1.2 var(--font-ui, "Manrope", system-ui, sans-serif);
+    letter-spacing: .08em;
+    text-transform: uppercase;
+}
+.club-name-row { display: flex; align-items: center; gap: 7px; }
+.club-name-row input {
+    flex: 1;
+    min-width: 0;
+    min-height: 34px;
+    padding: 7px 10px;
+    border: 1px solid rgba(201, 163, 92, .32);
+    border-radius: 8px;
+    background: rgba(8, 5, 3, .5);
+    color: var(--cream, #f7eeda);
+    font: 500 13px/1.2 var(--font-ui, "Manrope", system-ui, sans-serif);
+}
+.club-name-row input:focus-visible { outline: 2px solid var(--gold-bright, #efd8a4); outline-offset: 1px; }
+
+/* ---------------------------------------------------------------- host voice */
+.club-voice-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin: 12px 0;
+    padding: 9px 11px;
+    border: 1px solid rgba(201, 163, 92, .2);
+    border-radius: 10px;
+    background: rgba(0, 0, 0, .16);
+}
+.club-voice-row[hidden] { display: none; }
+.club-voice-row > div { min-width: 0; flex: 1; display: flex; flex-direction: column; gap: 2px; }
+.club-voice-row span {
+    color: var(--arc-mute, #b7a78e);
+    font: 600 8.5px/1.2 var(--font-ui, "Manrope", system-ui, sans-serif);
+    letter-spacing: .08em;
+    text-transform: uppercase;
+}
+.club-voice-row b { color: var(--cream, #f7eeda); font: 500 14px/1.15 var(--font-display, Georgia, serif); }
+
+/* ----------------------------------------------------------------- matches */
+.club-matches { margin: 14px 0 0; }
+.club-matches[hidden] { display: none; }
+.club-matches h3 {
+    margin: 0 0 7px;
+    color: var(--arc-mute, #b7a78e);
+    font: 600 8.5px/1.2 var(--font-ui, "Manrope", system-ui, sans-serif);
+    letter-spacing: .09em;
+    text-transform: uppercase;
+}
+.club-matches-empty {
+    margin: 0;
+    color: var(--arc-mute, #b7a78e);
+    font: 500 10.5px/1.5 var(--font-ui, "Manrope", system-ui, sans-serif);
+}
+.club-matches-list { display: flex; flex-direction: column; gap: 5px; margin: 0; padding: 0; list-style: none; }
+.club-match {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    padding: 7px 9px;
+    border: 1px solid rgba(201, 163, 92, .14);
+    border-radius: 8px;
+    background: rgba(0, 0, 0, .16);
+}
+.club-match-outcome {
+    width: 20px;
+    height: 20px;
+    flex: none;
+    display: grid;
+    place-items: center;
+    border-radius: 50%;
+    font: 700 9px/1 var(--font-ui, "Manrope", system-ui, sans-serif);
+}
+.club-match.is-win .club-match-outcome { background: rgba(201, 163, 92, .2); color: var(--gold-bright, #efd8a4); }
+.club-match.is-loss .club-match-outcome { background: rgba(255, 255, 255, .06); color: var(--arc-mute, #b7a78e); }
+.club-match-copy { min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.club-match-copy b { color: var(--cream, #f7eeda); font: 500 13px/1.15 var(--font-display, Georgia, serif); }
+.club-match-copy span {
+    color: var(--arc-text, #f4ecdf);
+    font: 500 10px/1.3 var(--font-ui, "Manrope", system-ui, sans-serif);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.club-match-copy em {
+    color: var(--arc-mute, #b7a78e);
+    font: 500 9px/1.3 var(--font-ui, "Manrope", system-ui, sans-serif);
+    font-style: normal;
+}
+
 /* ------------------------------------------------------------ daily bonus */
 .club-daily-row,
 .club-daily {
@@ -600,6 +732,9 @@ html.club-open body { overflow: hidden; }
     .club-head h2 { font-size: 24px; }
     .club-hero { flex-wrap: wrap; }
     .club-coin-pill { margin-left: 0; }
+    .club-name-edit { margin-left: 0; }
+    .club-name-row { flex-wrap: wrap; }
+    .club-name-row input { flex-basis: 100%; }
     .club-deck-card { grid-template-columns: 58px minmax(0, 1fr); }
     .club-store-buy {
         grid-column: 1 / -1;

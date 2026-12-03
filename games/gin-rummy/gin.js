@@ -27,6 +27,7 @@
     let lastFocused = null;
     let matchId = null;
     let riffleBusy = false;
+    let resultAnnounced = null;
 
     // ------------------------------------------------------------------ audio
     function sfx(name) {
@@ -101,6 +102,7 @@
         renderPiles();
         renderActions();
         renderStatus();
+        persistMatch();
     }
 
     function renderSeats() {
@@ -253,6 +255,198 @@
         else if (game.phase === 'discard') phaseChip.textContent = game.turn === 0 ? 'Your discard' : "Anne's discard";
         else if (game.phase === 'match-over') phaseChip.textContent = 'Match over';
         else phaseChip.textContent = 'Hand over';
+    }
+
+    // ----------------------------------------------------------------- session
+    function persistMatch() {
+        if (!window.TableSession) return;
+        TableSession.save('gin', snapshotMatch());
+    }
+
+    function snapshotMatch() {
+        if (game.phase === 'idle' || game.phase === 'match-over') return null;
+        return {
+            names: game.names.slice(),
+            scores: game.scores.slice(),
+            round: game.round,
+            target: game.target,
+            phase: game.phase,
+            hands: game.hands.map((hand) => hand.slice()),
+            stock: game.stock.slice(),
+            discard: game.discard.slice(),
+            turn: game.turn,
+            dealer: game.dealer,
+            starter: game.starter,
+            roundResult: game.roundResult,
+            matchWinner: game.matchWinner,
+            matchId
+        };
+    }
+
+    function readResultCards(list, pool, used, max) {
+        if (!Array.isArray(list) || list.length > max) return null;
+        const out = [];
+        for (const card of list) {
+            if (typeof card !== 'string' || !pool.has(card) || used.has(card)) return null;
+            used.add(card);
+            out.push(card);
+        }
+        return out;
+    }
+
+    // The result sheet indexes points, melds and deadwood arrays directly. A
+    // saved result is accepted only when every one of those is complete and
+    // made of real cards, so a corrupt checkpoint can never reach the sheet.
+    function parseRoundResult(raw, pool) {
+        if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
+        if (typeof raw.draw !== 'boolean' || typeof raw.gin !== 'boolean' || typeof raw.undercut !== 'boolean') return null;
+        if (raw.gin && raw.undercut) return null;
+        if (!Array.isArray(raw.points) || raw.points.length !== 2) return null;
+        if (!raw.points.every((point) => Number.isInteger(point) && point >= 0 && point <= 200)) return null;
+
+        const result = {
+            draw: raw.draw,
+            reason: typeof raw.reason === 'string' ? raw.reason.slice(0, 20) : '',
+            knocker: null,
+            gin: raw.gin,
+            undercut: raw.undercut,
+            points: raw.points.slice(),
+            knockerDeadwood: 0,
+            opponentDeadwood: 0,
+            knockerMelds: [],
+            knockerDeadwoodCards: [],
+            layoffs: [],
+            opponentDeadwoodCards: [],
+            discarded: null
+        };
+
+        if (raw.draw) {
+            if (raw.knocker !== null && raw.knocker !== undefined) return null;
+            if (raw.gin || raw.undercut) return null;
+            if (raw.points.some((point) => point !== 0)) return null;
+            return result;
+        }
+
+        if (raw.knocker !== 0 && raw.knocker !== 1) return null;
+        const deadwood = (value) => Number.isInteger(value) && value >= 0 && value <= 120;
+        if (!deadwood(raw.knockerDeadwood) || !deadwood(raw.opponentDeadwood)) return null;
+        if (!Array.isArray(raw.knockerMelds) || raw.knockerMelds.length > 4) return null;
+
+        const used = new Set();
+        let meldCards = 0;
+        for (const meld of raw.knockerMelds) {
+            if (!meld || typeof meld !== 'object' || Array.isArray(meld)) return null;
+            if (meld.type !== 'run' && meld.type !== 'set') return null;
+            const cards = readResultCards(meld.cards, pool, used, 10);
+            if (!cards || cards.length < 3) return null;
+            meldCards += cards.length;
+            result.knockerMelds.push({ cards, type: meld.type });
+        }
+        const deadwoodCards = readResultCards(raw.knockerDeadwoodCards, pool, used, 10);
+        const layoffs = readResultCards(raw.layoffs, pool, used, 10);
+        const opponentDeadwoodCards = readResultCards(raw.opponentDeadwoodCards, pool, used, 10);
+        if (!deadwoodCards || !layoffs || !opponentDeadwoodCards) return null;
+        // Both hands still hold exactly ten cards when the result is shown.
+        if (meldCards + deadwoodCards.length !== 10) return null;
+        if (layoffs.length + opponentDeadwoodCards.length !== 10) return null;
+        if (raw.discarded !== undefined && raw.discarded !== null) {
+            if (typeof raw.discarded !== 'string' || !pool.has(raw.discarded) || used.has(raw.discarded)) return null;
+            result.discarded = raw.discarded;
+        }
+
+        result.knocker = raw.knocker;
+        result.knockerDeadwood = raw.knockerDeadwood;
+        result.opponentDeadwood = raw.opponentDeadwood;
+        result.knockerDeadwoodCards = deadwoodCards;
+        result.layoffs = layoffs;
+        result.opponentDeadwoodCards = opponentDeadwoodCards;
+        return result;
+    }
+
+    // localStorage is user-editable, so a checkpoint is checked card by card
+    // before it reaches the table. A rejected save is dropped, not repaired.
+    function parseSavedGin(raw) {
+        if (!raw || typeof raw !== 'object') return null;
+        if (!['draw', 'discard', 'round-over'].includes(raw.phase)) return null;
+        if (!Array.isArray(raw.hands) || raw.hands.length !== 2) return null;
+        if (!Array.isArray(raw.stock) || !Array.isArray(raw.discard)) return null;
+        if (!Array.isArray(raw.scores) || raw.scores.length !== 2) return null;
+        if (!raw.scores.every((score) => Number.isInteger(score) && score >= 0 && score <= 999)) return null;
+        if (Number(raw.target) !== 100) return null;
+        const round = Number(raw.round);
+        if (!Number.isInteger(round) || round < 1 || round > 99) return null;
+
+        const pool = new Set(G.makeDeck());
+        const seen = new Set();
+        const readCards = (list, max) => {
+            if (!Array.isArray(list) || list.length > max) return null;
+            const out = [];
+            for (const card of list) {
+                if (typeof card !== 'string' || !pool.has(card) || seen.has(card)) return null;
+                seen.add(card);
+                out.push(card);
+            }
+            return out;
+        };
+        const hands = raw.hands.map((hand) => readCards(hand, 11));
+        const stock = readCards(raw.stock, 31);
+        const discard = readCards(raw.discard, 52);
+        if (!hands[0] || !hands[1] || !stock || !discard) return null;
+        if (seen.size !== 52) return null;
+
+        let roundResult = null;
+        if (raw.phase === 'round-over') {
+            if (raw.turn !== null && raw.turn !== undefined) return null;
+            if (hands[0].length !== 10 || hands[1].length !== 10) return null;
+            roundResult = parseRoundResult(raw.roundResult, pool);
+            if (!roundResult) return null;
+        } else {
+            if (raw.turn !== 0 && raw.turn !== 1) return null;
+            if (raw.phase === 'draw' && (hands[0].length !== 10 || hands[1].length !== 10)) return null;
+            if (raw.phase === 'discard' && hands[raw.turn].length !== 11) return null;
+            if (raw.phase === 'discard' && hands[1 - raw.turn].length !== 10) return null;
+            if (raw.roundResult) return null;
+        }
+
+        return {
+            names: Array.isArray(raw.names) && raw.names.length === 2
+                ? raw.names.map((name) => (window.TableProfile ? TableProfile.cleanName(name) : String(name || 'Player').slice(0, 16)))
+                : [playerName, AI_NAME],
+            scores: raw.scores.slice(),
+            round,
+            target: 100,
+            phase: raw.phase,
+            hands,
+            stock,
+            discard,
+            turn: raw.phase === 'round-over' ? null : raw.turn,
+            dealer: raw.dealer === 0 || raw.dealer === 1 ? raw.dealer : null,
+            starter: raw.starter === 0 || raw.starter === 1 ? raw.starter : null,
+            roundResult,
+            matchWinner: raw.matchWinner === 0 || raw.matchWinner === 1 ? raw.matchWinner : null,
+            rng: Math.random,
+            matchId: typeof raw.matchId === 'string' && raw.matchId.length <= 80 ? raw.matchId : null
+        };
+    }
+
+    function restoreMatch() {
+        if (!window.TableSession) return false;
+        const saved = TableSession.load('gin', parseSavedGin);
+        if (!saved) return false;
+        game = saved;
+        game.names[0] = playerName;
+        matchId = saved.matchId || null;
+        selected = null;
+        busy = false;
+        paused = false;
+        stepToken += 1;
+        clearTimeout(aiTimer);
+        render();
+        toast('Saved match restored. Your table is where you left it.');
+        if (game.phase === 'round-over') showResult();
+        else if (game.turn === 1) scheduleAI(760);
+        else focusDraw();
+        return true;
     }
 
     // ------------------------------------------------------------------- turns
@@ -442,6 +636,24 @@
         });
     }
 
+    function announceResult(winner, r, isMatch) {
+        if (!window.TableHost) return;
+        if (isMatch) {
+            TableHost.say(winner === 0 ? 'matchWin' : 'matchLoss', winner === 0 ? 'impressed' : 'tease');
+            return;
+        }
+        if (r.draw) return;
+        if (r.gin) {
+            TableHost.say(r.knocker === 0 ? 'gin' : 'anneGin', r.knocker === 0 ? 'impressed' : 'tease');
+            return;
+        }
+        if (r.undercut) {
+            TableHost.say(r.knocker === 0 ? 'undercut' : 'undercutAnne', r.knocker === 0 ? 'sorry' : 'tease');
+            return;
+        }
+        TableHost.say(r.knocker === 0 ? 'knock' : 'anneKnock', 'focused', { n: r.knockerDeadwood });
+    }
+
     function showResult() {
         if (game.phase !== 'round-over' && game.phase !== 'match-over') return;
         const r = game.roundResult;
@@ -488,8 +700,27 @@
             );
         }
         $('g-result-next').textContent = isMatch ? 'Play again' : 'Next hand';
-        if (isMatch) paintMatchReward(winner);
+        if (isMatch) {
+            paintMatchReward(winner);
+            if (window.TableHistory && matchId) {
+                TableHistory.add({
+                    id: matchId,
+                    game: 'gin',
+                    result: winner === 0 ? 'win' : 'loss',
+                    scores: game.scores.slice(),
+                    names: [playerName, AI_NAME],
+                    rounds: game.round,
+                    playedAt: Date.now()
+                });
+            }
+        }
+        const resultKey = `${game.round}:${game.phase}:${game.scores.join('-')}`;
+        if (resultKey !== resultAnnounced) {
+            resultAnnounced = resultKey;
+            announceResult(winner, r, isMatch);
+        }
         openModal('g-result-modal');
+        persistMatch();
         if (isMatch) {
             sfx(winner === 0 ? 'victory' : 'defeat');
             haptic(winner === 0 ? 'victory' : 'defeat');
@@ -528,7 +759,12 @@
         closeModal('g-rules-modal');
         game = G.createGame({ names: [playerName, AI_NAME] });
         G.startMatch(game);
+        resultAnnounced = null;
         render();
+        if (window.TableHost) {
+            TableHost.reset();
+            TableHost.say('welcome', 'happy');
+        }
         haptic('deal');
         if (game.turn === 1) scheduleAI(820);
         else focusDraw();
@@ -722,5 +958,7 @@
     };
 
     updateSound();
-    render();
+    if (window.TableHost) TableHost.init({ game: 'gin', show: toast });
+    if (window.TableSession) TableSession.watch(persistMatch);
+    if (!restoreMatch()) render();
 })();

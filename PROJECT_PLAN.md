@@ -60,21 +60,41 @@ The game should feel like a finished product, not a demo or a collection of unre
   and rewrote the copy as concrete facts about the tables, coins and decks.
 - **Verified.** `profile-store.js` 31/31 (the new daily and collection reward
   cases included); `gin-rules.js` 37/37; `kaali-rules.js` 39/39;
-  `gin-browser.js` 72/72 (Anne portrait, shared face/riffle, club sheet and
-  daily claim, deck store, coin reward, existing layout and modal checks);
-  `kaali-browser.js` 39/39 (Anne host and north seat, shared face/riffle,
-  club sheet, loss reward); `tutorial-e2e.js` clean on the launcher, home store, 7–8 flows,
-  settings and match history. Layout floors remain 52×73 cards, 36px controls
-  and 10.5px labels at 320, with no page overflow.
+  `gin-browser.js` 80/80 (Anne portrait and spoken deal line, shared
+  face/riffle, club sheet and daily claim, deck store, coin reward, mid-hand
+  and round-over reload restore, history entry, corrupt-result rejection,
+  existing layout and modal checks); `kaali-browser.js` 47/47 (Anne host and
+  north seat, spoken deal line, shared face/riffle, club sheet, loss reward,
+  mid-round and round-over reload restore, history entry, corrupt-result
+  rejection); `profile-ui.js` clean on the migrated 7–8 shared club profile/store,
+  daily claim, Settings entry and persisted deck; `tutorial-e2e.js` clean on
+  the launcher, home store, 7–8 flows, settings and match history. Layout floors
+  remain 52×73 cards, 36px controls and 10.5px labels at 320, with no page
+  overflow.
 - **Honest limits.** The club is local to one browser and has no account or
-  cross-device sync. Coins are earned only; there is no purchase path. The
-  newer tables still have no saved match history, pass-and-play or network
-  mode. Verification is headless Edge/Chromium, not a physical-phone pass;
-  speaker, vibration and real touch remain untested.
-- **Next milestone:** save/resume and match history for the newer tables, then
-  local pass-and-play and the approved P2P room-code friend mode. The 7–8
-  table keeps its own in-page profile/store; a future pass can decide whether
-  to migrate it to the shared club layer.
+  cross-device sync. Coins are earned only; there is no purchase path. Gin and
+  Kaali now checkpoint a settled hand/round and share the last-eight club
+  history; pass-and-play and network mode remain absent. Verification is
+  headless Edge/Chromium, not a physical-phone pass; speaker, vibration and real
+  touch remain untested.
+- **Next milestone:** local pass-and-play and the approved P2P room-code friend
+  mode. 7–8 now uses the shared club profile/store/daily claim instead of the
+  old `lounge.js` sheets; its rules and table layout are unchanged.
+
+## Save Hardening (December 3, 2026)
+
+- **Round results are validated as a complete object.** Gin now checks the
+  knocker, points, deadwood values, every meld/layoff/deadwood card against the
+  real deck, card uniqueness and the ten-card total of each hand. Kaali checks
+  the four-point `points`/`raw` arrays, shooter consistency and that `raw`
+  matches the accumulated `roundPoints`. A malformed result drops the whole
+  checkpoint instead of reaching the result sheet, so the table boots to its
+  start panel rather than throwing over a missing array.
+- **Reload coverage.** Both browser suites now save a scored round, reload into
+  its result sheet and advance to the next hand/round, then inject a corrupt
+  result and confirm the save is cleared and the start panel returns.
+- **Verified.** `gin-browser.js` 80/80 and `kaali-browser.js` 47/47 after the
+  added cases; no console or request errors.
 
 ## Gin Rummy - Two-Seat Draw & Discard (December 1, 2026)
 
@@ -98,11 +118,13 @@ The game should feel like a finished product, not a demo or a collection of unre
   and match sheets show the scores, the knocker's melds, layoffs, deadwood and
   the next action. The equipped profile deck still repaints felt, rail, back and
   card stock; sound, haptics and reduced motion use the shared layers.
-- **Session shape.** Local to the tab. The player deals, the first hand starts
-  with the human, the next hand alternates the starter, and New asks before
-  clearing the match. A finished match now records into the shared club wallet
-  and pays 100 coins on a win; a loss records without coins. Saved match
-  history, account and network mode are still absent. The page boots from
+- **Session shape.** A settled hand is checkpointed to `localStorage` and
+  restored on reload; round-over saves reopen the result sheet. The player
+  deals, the first hand starts with the human, the next hand alternates the
+  starter, and New asks before clearing the match. A finished match records
+  into the shared club wallet, pays 100 coins on a win, and enters the shared
+  last-eight club history; a loss records without coins. Account and network
+  mode remain absent. The page boots from
   `file://` as a folder game.
 - **Mobile floors (December 2, 2026).** At 320 the hand and piles sit at
   52×73, every touch control is at least 36px and the table labels are at least
@@ -153,9 +175,10 @@ The game should feel like a finished product, not a demo or a collection of unre
   settings and audio layers.
 - **Session shape.** The page shares the local club wallet now: a finished
   match records and pays 120 coins on a win; a loss records without coins. A
-  match remains local to the tab, starts when the player deals, and can be
-  restarted with the New confirmation. No saved match history, account, network
-  or backend was added.
+  settled round is checkpointed to `localStorage` and restored on reload, and a
+  finished match enters the shared last-eight club history. The match starts
+  when the player deals and can be restarted with the New confirmation. No
+  account, network or backend was added.
 - **Verified.** `tests/kaali-rules.js` 39/39 (deal, passing rotations, follow
   suit, first-trick restrictions, QS, hearts broken, moon, target, illegal
   moves, and a full AI match); `tests/kaali-browser.js` 39/39 (Anne host and

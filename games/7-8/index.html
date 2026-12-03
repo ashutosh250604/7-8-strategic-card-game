@@ -18,6 +18,7 @@
     <link rel="stylesheet" href="../../overlays.css">
     <!-- Version the URL so a deployed theme refresh cannot be masked by a phone cache. -->
     <link rel="stylesheet" href="../../theme.css?v=9ccc3a27">
+    <link rel="stylesheet" href="../../club.css">
     <script>
       // A file:// page cannot fetch a web manifest, and the failed request shows up
       // as a console error. Install metadata is only useful over HTTP(S) anyway.
@@ -38,7 +39,7 @@
       gtag('config', 'G-DXG7JB8093');
     </script>
 </head>
-<body>
+<body data-table-game="7-8">
     <div class="game-container">
         <!-- HUD -->
         <header class="game-header hud">
@@ -64,6 +65,9 @@
 
             <div class="hud-right">
                 <div id="difficulty-display" class="difficulty-indicator" title="AI difficulty"><span>Medium</span></div>
+                <button id="club-pill" class="club-pill" type="button" data-club-open="profile" aria-label="Open your club">
+                    <span class="club-coin-dot" aria-hidden="true"></span><b data-club-coins>0</b>
+                </button>
                 <span class="hud-divider" aria-hidden="true"></span>
                 <button id="hud-rules" class="hud-btn hud-rules" type="button">Rules</button>
                 <button id="restart-game" class="hud-btn" type="button" aria-label="Start a new match"><span class="hud-label-wide">New match</span><span class="hud-label-compact">New</span></button>
@@ -144,8 +148,8 @@
                         <button id="start-game" class="control-btn primary" type="button">Deal the cards</button>
                         <button id="start-rules" class="text-btn" type="button">How to play</button>
                         <button id="start-tutorial" class="text-btn" type="button">Tutorial</button>
-                        <button id="start-profile" class="text-btn" type="button">Profile</button>
-                        <button id="start-store" class="text-btn" type="button">Store</button>
+                        <button id="start-profile" class="text-btn" type="button" data-club-open="profile">Profile</button>
+                        <button id="start-store" class="text-btn" type="button" data-club-open="store">Store</button>
                     </div>
                     <p class="start-note">The toss winner calls trump and needs 8 tricks; the other needs 7.</p>
                     <p class="build-stamp start-build">Build 2026.11.29-1</p>
@@ -548,11 +552,11 @@
                                 <span>Game log</span>
                                 <span class="action-chevron" aria-hidden="true">&rsaquo;</span>
                             </button>
-                            <button id="settings-profile" class="settings-action-btn" type="button">
+                            <button id="settings-profile" class="settings-action-btn" type="button" data-club-open="profile">
                                 <span>Profile &amp; coins</span>
                                 <span class="action-chevron" aria-hidden="true">&rsaquo;</span>
                             </button>
-                            <button id="settings-store" class="settings-action-btn" type="button">
+                            <button id="settings-store" class="settings-action-btn" type="button" data-club-open="store">
                                 <span>Deck store</span>
                                 <span class="action-chevron" aria-hidden="true">&rsaquo;</span>
                             </button>
@@ -571,71 +575,6 @@
                         </div>
                     </div>
                 </div>
-            </div>
-        </div>
-
-        <!-- Player profile (local only: no account, no network) -->
-        <div id="profile-modal" class="modal" style="display: none;">
-            <div class="modal-content profile-modal" role="dialog" aria-modal="true" aria-labelledby="profile-title">
-                <div class="modal-header">
-                    <div>
-                        <p class="modal-kicker">On this device</p>
-                        <h3 id="profile-title">Your profile</h3>
-                    </div>
-                    <button class="close-modal" id="close-profile" type="button" aria-label="Close profile">&times;</button>
-                </div>
-                <div class="profile-hero">
-                    <span id="profile-avatar" class="profile-avatar" aria-hidden="true">Y</span>
-                    <div class="profile-ident">
-                        <div class="profile-name-line">
-                            <h4 id="profile-name">You</h4>
-                            <button id="profile-edit-name" class="profile-edit" type="button">Change</button>
-                        </div>
-                        <p>All-time record and coins saved in this browser.</p>
-                    </div>
-                    <span class="coin-pill" aria-label="Coin balance"><span class="coin-dot" aria-hidden="true"></span><b id="profile-coins">0</b><span>coins</span></span>
-                </div>
-                <form id="profile-name-form" class="profile-name-form" hidden>
-                    <label for="profile-name-input">Display name</label>
-                    <div class="profile-name-row">
-                        <input id="profile-name-input" name="display-name" type="text" maxlength="16" autocomplete="nickname" spellcheck="false">
-                        <button class="mini-btn primary" type="submit">Save</button>
-                        <button id="profile-name-cancel" class="mini-btn" type="button">Cancel</button>
-                    </div>
-                </form>
-                <div id="profile-stats" class="profile-stats-wrap"></div>
-                <div class="profile-deck">
-                    <span id="profile-deck-preview" class="profile-deck-preview" aria-hidden="true"></span>
-                    <div class="profile-deck-copy">
-                        <span>Equipped deck</span>
-                        <b id="profile-deck-name">Classic Ivory</b>
-                    </div>
-                    <button id="profile-store" class="mini-btn primary" type="button">Store</button>
-                </div>
-                <button id="profile-history" class="settings-action-btn" type="button">
-                    <span>Match history</span>
-                    <span class="action-chevron" aria-hidden="true">&rsaquo;</span>
-                </button>
-                <p class="profile-note">Coins are earned by winning. They are never bought and never affect the game.</p>
-            </div>
-        </div>
-
-        <!-- Deck store (cosmetic only) -->
-        <div id="store-modal" class="modal" style="display: none;">
-            <div class="modal-content store-modal" role="dialog" aria-modal="true" aria-labelledby="store-title">
-                <div class="modal-header">
-                    <div>
-                        <p class="modal-kicker">The deck table</p>
-                        <h3 id="store-title">Decks</h3>
-                    </div>
-                    <button class="close-modal" id="close-store" type="button" aria-label="Close deck store">&times;</button>
-                </div>
-                <div class="store-topline">
-                    <p class="store-note">Themes change the felt, rail and card back. Values and rules never change.</p>
-                    <span class="coin-pill" aria-label="Coin balance"><span class="coin-dot" aria-hidden="true"></span><b id="store-balance">0</b><span>coins</span></span>
-                </div>
-                <div id="store-grid" class="store-grid"></div>
-                <p id="store-status" class="store-status" role="status" aria-live="polite"></p>
             </div>
         </div>
 
@@ -702,7 +641,7 @@
     <script src="../../presentation.js"></script>
     <script src="../../script.js"></script>
     <script src="../../ui.js"></script>
-    <script src="../../lounge.js"></script>
+    <script src="../../club.js"></script>
     <script src="../../tutorial.js"></script>
     <script src="../../coach.js"></script>
 </body>

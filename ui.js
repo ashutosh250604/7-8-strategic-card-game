@@ -567,7 +567,7 @@ function initializeUI() {
         }
     });
 
-    // The lounge owns its own sheets; expose the existing settings and history
+    // The shared club owns the profile/store sheets; expose settings and history
     // entry points so the profile can open the recent-match view without a
     // second implementation of that sheet.
     window.TableUI = { openSettings, closeSettings, openHistory };

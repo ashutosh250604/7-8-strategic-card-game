@@ -158,7 +158,14 @@ function check(label, condition, detail) {
         check('deal enters the first draw', dealt.phase === 'draw' && dealt.round === 1 && dealt.hand === 10, dealt);
         check('the stock has 31 cards and the discard one', dealt.stock === 31 && dealt.discard === 1, dealt);
         check('the draw actions are the only actions shown', dealt.drawVisible && dealt.discardHidden && dealt.startHidden, dealt);
-        check('the take button names the top discard', /^Take [A2-9JQK]/.test(dealt.take), dealt.take);
+        check('the take button names the top discard', /^Take (?:10|[A2-9JQK])/.test(dealt.take), dealt.take);
+        const hostDeal = await page.evaluate(() => ({
+            host: !!window.TableHost,
+            toast: document.getElementById('g-toast').textContent,
+            saved: !!localStorage.getItem('78-gin-save-v1')
+        }));
+        check('Anne speaks at the deal and the live hand is checkpointed',
+            hostDeal.host && hostDeal.toast.length > 20 && hostDeal.saved, hostDeal);
 
         const faces = await page.evaluate(() => ({
             indexes: document.querySelectorAll('#g-hand .tc-idx').length,
@@ -364,11 +371,17 @@ function check(label, condition, detail) {
             copy: document.getElementById('g-result-copy').textContent,
             reward: document.getElementById('g-result-reward').textContent,
             rewardHidden: document.getElementById('g-result-reward').hidden,
-            balance: TableProfile.get().balance
+            balance: TableProfile.get().balance,
+            history: TableHistory.read('gin')[0] || null,
+            saved: localStorage.getItem('78-gin-save-v1')
         }));
         check('match result names the winner and target', /You win the match/i.test(matchResult.title) && /100/.test(matchResult.copy), matchResult);
         check('match result offers a rematch', /Play again/i.test(matchResult.button), matchResult.button);
         check('a match win pays coins into the club wallet', !matchResult.rewardHidden && /coins/.test(matchResult.reward) && matchResult.balance >= 165, matchResult);
+        check('a finished Gin match enters the local history and clears its save',
+            matchResult.history && matchResult.history.game === 'gin' && matchResult.history.result === 'win' &&
+            matchResult.history.scores[0] === 105 && matchResult.history.scores[1] === 78 && matchResult.saved === null,
+            { history: matchResult.history, saved: matchResult.saved });
 
         await page.click('#g-result-next');
         await page.waitForFunction(() => GinGame.state.round === 1 && GinGame.state.phase === 'draw', { timeout: 4000 });
@@ -378,6 +391,120 @@ function check(label, condition, detail) {
             phase: GinGame.state.phase
         }));
         check('play again clears the scores and deals', rematch.round === 1 && rematch.scores.every((s) => s === 0) && rematch.phase === 'draw', rematch);
+
+        // A refresh mid-hand must put the same cards, scores and turn back.
+        const beforeReload = await page.evaluate(() => {
+            const s = GinGame.state;
+            s.round = 4;
+            s.scores = [42, 38];
+            GinGame.render();
+            return {
+                phase: s.phase,
+                round: s.round,
+                scores: s.scores.slice(),
+                hands: s.hands.map((hand) => hand.slice()),
+                stock: s.stock.slice(),
+                discard: s.discard.slice(),
+                turn: s.turn,
+                saved: !!localStorage.getItem('78-gin-save-v1')
+            };
+        });
+        await page.reload({ waitUntil: 'load' });
+        await page.waitForFunction(() => typeof GinGame !== 'undefined' && GinGame.state.phase !== 'idle', { timeout: 8000 });
+        const afterReload = await page.evaluate(() => {
+            const s = GinGame.state;
+            return {
+                phase: s.phase,
+                round: s.round,
+                scores: s.scores.slice(),
+                hands: s.hands.map((hand) => hand.slice()),
+                stock: s.stock.slice(),
+                discard: s.discard.slice(),
+                turn: s.turn,
+                startHidden: document.getElementById('g-start').hidden,
+                toast: document.getElementById('g-toast').textContent
+            };
+        });
+        const restoredState = {
+            phase: afterReload.phase,
+            round: afterReload.round,
+            scores: afterReload.scores,
+            hands: afterReload.hands,
+            stock: afterReload.stock,
+            discard: afterReload.discard,
+            turn: afterReload.turn
+        };
+        const savedState = {
+            phase: beforeReload.phase,
+            round: beforeReload.round,
+            scores: beforeReload.scores,
+            hands: beforeReload.hands,
+            stock: beforeReload.stock,
+            discard: beforeReload.discard,
+            turn: beforeReload.turn
+        };
+        check('a reload restores a live Gin hand card for card',
+            beforeReload.saved && JSON.stringify(restoredState) === JSON.stringify(savedState), { beforeReload, afterReload });
+        check('the restored hand opens on the table, not the start panel',
+            afterReload.startHidden && /restored/i.test(afterReload.toast), afterReload);
+
+        await page.click('#g-club');
+        await page.waitForFunction(() => !document.getElementById('club-layer').hidden, { timeout: 2000 });
+        const ginHistory = await page.evaluate(() => ({
+            hidden: document.getElementById('club-matches').hidden,
+            count: document.querySelectorAll('#club-matches-list .club-match').length,
+            text: document.getElementById('club-matches-list').textContent
+        }));
+        check('the club profile lists the finished Gin match after a reload',
+            !ginHistory.hidden && ginHistory.count === 1 && /Gin Rummy/.test(ginHistory.text) && /105/.test(ginHistory.text), ginHistory);
+        await page.keyboard.press('Escape');
+        await page.waitForFunction(() => document.getElementById('club-layer').hidden, { timeout: 2000 });
+
+        // A scored hand must reopen its result sheet, not just its table.
+        const roundOver = await page.evaluate(() => {
+            const s = GinGame.state;
+            s.phase = 'round-over';
+            s.turn = null;
+            s.round = 4;
+            s.scores = [42, 38];
+            s.roundResult = {
+                draw: false,
+                reason: 'knock',
+                knocker: 0,
+                gin: false,
+                undercut: false,
+                points: [14, 0],
+                knockerDeadwood: 4,
+                opponentDeadwood: 18,
+                knockerMelds: [{ cards: ['2C', '3C', '4C'], type: 'run' }],
+                knockerDeadwoodCards: ['5C', '6C', '7C', '8C', '9C', '10C', 'JC'],
+                layoffs: ['QC'],
+                opponentDeadwoodCards: ['KC', '2D', '3D', '4D', '5D', '6D', '7D', '8D', '9D'],
+                discarded: 'QD'
+            };
+            GinGame.render();
+            GinGame.showResult();
+            return {
+                saved: !!localStorage.getItem('78-gin-save-v1'),
+                title: document.getElementById('g-result-title').textContent
+            };
+        });
+        check('a completed Gin hand is saved as a round-over checkpoint',
+            roundOver.saved && /You knock/i.test(roundOver.title), roundOver);
+        await page.reload({ waitUntil: 'load' });
+        await page.waitForFunction(() => typeof GinGame !== 'undefined' && GinGame.state.phase === 'round-over'
+            && getComputedStyle(document.getElementById('g-result-modal')).display !== 'none', { timeout: 8000 });
+        const restoredRound = await page.evaluate(() => ({
+            title: document.getElementById('g-result-title').textContent,
+            kicker: document.getElementById('g-result-kicker').textContent,
+            rows: document.querySelectorAll('#g-result-scores .g-result-row').length,
+            saved: !!localStorage.getItem('78-gin-save-v1')
+        }));
+        check('a round-over reload reopens the Gin result sheet',
+            /You knock/i.test(restoredRound.title) && /Hand 4/.test(restoredRound.kicker) && restoredRound.rows === 3 && restoredRound.saved,
+            restoredRound);
+        await page.click('#g-result-next');
+        await page.waitForFunction(() => GinGame.state.round === 5 && (GinGame.state.phase === 'draw' || GinGame.state.phase === 'discard'), { timeout: 4000 });
 
         await page.click('#g-rules');
         await page.waitForFunction(() => getComputedStyle(document.getElementById('g-rules-modal')).display !== 'none', { timeout: 2000 });
@@ -446,6 +573,46 @@ function check(label, condition, detail) {
         await sleep(180);
         await page.keyboard.press('Escape');
         await sleep(180);
+
+        // A malformed result is rejected before the result sheet can index it.
+        const malformed = await page.evaluate(() => {
+            // The pagehide checkpoint would otherwise replace the payload with
+            // the live hand before the reload; pin this reload to the corrupt save.
+            if (window.TableSession) window.TableSession.save = () => false;
+            const s = GinGame.state;
+            const state = {
+                names: s.names.slice(),
+                scores: s.scores.slice(),
+                round: s.round,
+                target: 100,
+                phase: 'round-over',
+                hands: s.hands.map((hand) => hand.slice()),
+                stock: s.stock.slice(),
+                discard: s.discard.slice(),
+                turn: null,
+                dealer: s.dealer,
+                starter: s.starter,
+                roundResult: {
+                    draw: false, knocker: 0, gin: false, undercut: false, points: [14, 0],
+                    knockerDeadwood: 4, opponentDeadwood: 18,
+                    knockerMelds: 'not-an-array', knockerDeadwoodCards: [],
+                    layoffs: [], opponentDeadwoodCards: []
+                },
+                matchWinner: null,
+                matchId: null
+            };
+            localStorage.setItem('78-gin-save-v1', JSON.stringify({ v: 1, savedAt: Date.now(), state }));
+            return true;
+        });
+        await page.reload({ waitUntil: 'load' });
+        await page.waitForFunction(() => typeof GinGame !== 'undefined', { timeout: 8000 });
+        const rejected = await page.evaluate(() => ({
+            phase: GinGame.state.phase,
+            startVisible: getComputedStyle(document.getElementById('g-start')).display !== 'none',
+            saved: localStorage.getItem('78-gin-save-v1')
+        }));
+        check('a corrupt Gin round result is dropped instead of opening a broken sheet',
+            malformed && rejected.phase === 'idle' && rejected.startVisible && rejected.saved === null, rejected);
 
         // The page must remain a folder game: no build, no server-only APIs.
         const fileUrl = require('url').pathToFileURL(path.join(root, gamePath)).href;
