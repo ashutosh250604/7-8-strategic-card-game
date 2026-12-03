@@ -54,11 +54,6 @@
             + `<span class="tc-idx br"><b>${rank}</b><i>${glyph}</i></span>`;
     }
 
-    // A tiny face for result sheets and anything that needs a card at a glance.
-    function miniHTML(rank, suit) {
-        return `<span class="tc-mini-rank">${rank}</span><i class="tc-mini-suit">${glyphFor(suit)}</i>`;
-    }
-
     const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
     function prefersCalm() {
@@ -203,8 +198,7 @@
         GLYPH,
         PIPS,
         glyphFor,
-        faceHTML,
-        miniHTML
+        faceHTML
     };
     window.TableShuffle = {
         play: shuffle,

@@ -71,16 +71,6 @@
     line-height: 1;
     opacity: .85;
 }
-.tc-mini-rank {
-    display: block;
-    font-weight: 700;
-    line-height: 1;
-}
-.tc-mini-suit {
-    display: block;
-    font-style: normal;
-    line-height: 1.12;
-}
 
 /* ---------------------------------------------------------------- the riffle */
 .tc-shuffle {
