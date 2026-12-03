@@ -1,0 +1,339 @@
+/* =====================================================================
+   TABLE STANDARD - cards, riffle and the host portrait
+   Loaded by Kaali Ki Begum and Gin Rummy. 7-8 owns the canonical face in
+   theme.css; this sheet applies the same proportions to the other tables.
+   ===================================================================== */
+
+/* ---------------------------------------------------------------- card face */
+.tc-face {
+    font-size: calc(var(--cw) * .2);
+    font-family: var(--font-ui, "Manrope", "Segoe UI", system-ui, sans-serif);
+}
+.tc-idx {
+    position: absolute;
+    z-index: 2;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    width: 22%;
+    line-height: .95;
+}
+.tc-idx.tl { top: 5%; left: 5%; }
+.tc-idx.br { bottom: 5%; right: 5%; transform: rotate(180deg); }
+.tc-idx b {
+    font-size: 1.24em;
+    font-weight: 700;
+    letter-spacing: -.04em;
+}
+.tc-idx i {
+    margin-top: .05em;
+    font-style: normal;
+    font-size: 1em;
+    line-height: 1;
+}
+.tc-center { position: absolute; inset: 9% 17%; }
+.tc-pip {
+    position: absolute;
+    transform: translate(-50%, -50%);
+    font-size: 1.12em;
+    line-height: 1;
+}
+.tc-pip.flip { transform: translate(-50%, -50%) rotate(180deg); }
+.tc-ace {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    font-size: 3.2em;
+    line-height: 1;
+}
+.tc-court {
+    position: absolute;
+    inset: 4% 2%;
+    display: grid;
+    place-items: center;
+    align-content: center;
+    gap: 1.5%;
+    border-radius: calc(var(--cw) * .05);
+    background:
+        radial-gradient(80% 60% at 50% 18%, rgba(255, 255, 255, .55), transparent 70%),
+        linear-gradient(160deg, rgba(201, 163, 92, .26), rgba(201, 163, 92, .07));
+    box-shadow: inset 0 0 0 1px rgba(120, 88, 42, .16);
+}
+.tc-court b {
+    font-size: 2.55em;
+    font-weight: 700;
+    line-height: 1;
+}
+.tc-court i {
+    font-style: normal;
+    font-size: 1.25em;
+    line-height: 1;
+    opacity: .85;
+}
+.tc-mini-rank {
+    display: block;
+    font-weight: 700;
+    line-height: 1;
+}
+.tc-mini-suit {
+    display: block;
+    font-style: normal;
+    line-height: 1.12;
+}
+
+/* ---------------------------------------------------------------- the riffle */
+.tc-shuffle {
+    position: fixed;
+    inset: 0;
+    z-index: 900;
+    display: grid;
+    place-items: center;
+    padding: 24px;
+    background:
+        radial-gradient(50% 50% at 50% 46%, rgba(8, 5, 3, .22), rgba(4, 3, 2, .68));
+    -webkit-backdrop-filter: blur(2px);
+    backdrop-filter: blur(2px);
+    opacity: 0;
+    transition: opacity .18s ease;
+    pointer-events: none;
+}
+.tc-shuffle.is-live { opacity: 1; }
+.tc-shuffle-pack {
+    position: relative;
+    width: var(--tc-card, clamp(54px, 8.5vw, 76px));
+    height: calc(var(--tc-card, clamp(54px, 8.5vw, 76px)) * 1.4);
+    transform-origin: 50% 88%;
+    filter: drop-shadow(0 24px 28px rgba(0, 0, 0, .5));
+}
+.tc-shuffle-card {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    border: 1px solid var(--back-edge, #f2e5cf);
+    border-radius: calc(var(--tc-card, 60px) * .065);
+    background:
+        repeating-linear-gradient(45deg, var(--back-pattern, rgba(201, 163, 92, .13)) 0 1px, transparent 1px 5px),
+        repeating-linear-gradient(-45deg, var(--back-pattern-2, rgba(201, 163, 92, .09)) 0 1px, transparent 1px 5px),
+        linear-gradient(150deg, var(--back-1, #3d2228), var(--back-2, #211216));
+    box-shadow:
+        inset 0 0 0 2px var(--back-edge-2, #2a171b),
+        inset 0 0 0 3px rgba(255, 255, 255, .06);
+    backface-visibility: hidden;
+    will-change: transform;
+}
+.tc-shuffle-card::before {
+    content: "";
+    position: absolute;
+    inset: 8%;
+    border: 1px solid var(--back-line, rgba(201, 163, 92, .4));
+    border-radius: 3px;
+}
+.tc-shuffle-card::after {
+    content: "";
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 42%;
+    aspect-ratio: 1;
+    transform: translate(-50%, -50%);
+    border: 1px solid var(--back-accent, rgba(201, 163, 92, .7));
+    border-radius: 50%;
+    background: rgba(8, 5, 3, .12);
+}
+.tc-shuffle-label {
+    margin: 18px 0 0;
+    color: var(--gold-soft, #e6cb95);
+    font: 600 9px/1 var(--font-ui, "Manrope", "Segoe UI", system-ui, sans-serif);
+    letter-spacing: .2em;
+    text-transform: uppercase;
+    text-align: center;
+}
+@media (max-width: 520px) {
+    .tc-shuffle { --tc-card: 58px; }
+    .tc-shuffle-label { margin-top: 14px; font-size: 8px; }
+}
+
+/* ------------------------------------------------------------------ Anne */
+[data-anne-avatar] {
+    --aa-size: 92px;
+    position: relative;
+    display: inline-block;
+    flex: none;
+    width: var(--aa-size);
+    height: var(--aa-size);
+    aspect-ratio: 1;
+    overflow: hidden;
+    border-radius: 11px;
+    background: radial-gradient(120% 100% at 50% 0%, #3b2724, #150e0c 78%);
+    box-shadow: inset 0 0 0 1px rgba(201, 163, 92, .42), 0 8px 20px rgba(0, 0, 0, .38);
+    isolation: isolate;
+    vertical-align: middle;
+}
+.aa, .aa-portrait { display: block; width: 100%; height: 100%; }
+.aa-photo-live {
+    position: absolute;
+    inset: -2%;
+    display: block;
+    overflow: hidden;
+    transform-origin: 50% 64%;
+    animation: aa-breathe 10s ease-in-out infinite;
+    will-change: transform;
+}
+.aa-photo {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: 50% 50%;
+    transition: filter .5s ease;
+    user-select: none;
+    -webkit-user-drag: none;
+}
+.aa-photo-tone {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background:
+        radial-gradient(75% 60% at 68% 22%, rgba(255, 214, 196, .22), transparent 62%),
+        linear-gradient(180deg, transparent 56%, rgba(72, 22, 32, .2));
+    mix-blend-mode: soft-light;
+}
+.aa-photo-vignette {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    border-radius: inherit;
+    box-shadow: inset 0 0 18px rgba(10, 6, 5, .36), inset 0 0 0 1px rgba(255, 228, 190, .08);
+    background: linear-gradient(180deg, rgba(18, 10, 10, .03), transparent 24%, transparent 74%, rgba(24, 12, 10, .16));
+}
+@keyframes aa-breathe {
+    0%, 100% { transform: scale(1) translate3d(0, 0, 0); }
+    50% { transform: scale(1.018) translate3d(0, -1.2px, 0); }
+}
+[data-anne-avatar][data-mood="happy"] .aa-photo,
+[data-anne-avatar][data-mood="impressed"] .aa-photo { filter: saturate(1.08) brightness(1.04) contrast(1.01); }
+[data-anne-avatar][data-mood="tease"] .aa-photo { filter: saturate(1.05) brightness(1.03); }
+[data-anne-avatar][data-mood="focused"] .aa-photo { filter: saturate(.98) contrast(1.04); }
+[data-anne-avatar][data-mood="thinking"] .aa-photo { filter: saturate(.94) contrast(1.03); }
+[data-anne-avatar][data-mood="sorry"] .aa-photo { filter: saturate(.9) brightness(.98); }
+[data-anne-avatar].is-missing .aa-photo { opacity: 0; }
+[data-anne-avatar].is-missing::before {
+    content: "A";
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    color: var(--gold-soft, #e6cb95);
+    font: 500 26px/1 var(--font-display, Georgia, serif);
+    background: radial-gradient(120% 100% at 50% 0%, #3b2724, #150e0c 78%);
+}
+[data-anne-avatar].is-talking {
+    box-shadow: inset 0 0 0 1px var(--gold-bright, #efd8a4), 0 8px 24px rgba(0, 0, 0, .42);
+}
+[data-anne-avatar].is-talking::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    box-shadow: inset 0 0 0 1px rgba(239, 216, 164, .7);
+    animation: aa-speak-ring 1.2s ease-out infinite;
+    pointer-events: none;
+}
+@keyframes aa-speak-ring {
+    0% { opacity: .8; transform: scale(1); }
+    100% { opacity: 0; transform: scale(1.06); }
+}
+@media (prefers-reduced-motion: reduce) {
+    .aa-photo-live { animation: none; }
+}
+
+/* ------------------------------------------------------------ table chrome */
+/* The coin pill, host line, start-panel store link and result reward. They are
+   the club's furniture on every table, so they are defined once here instead of
+   being restated in each game's sheet. Games set only their own sizes. */
+.tc-club {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    min-height: 32px;
+    padding: 6px 10px;
+    border: 1px solid rgba(201, 163, 92, .3);
+    border-radius: 999px;
+    background: rgba(21, 16, 12, .74);
+    color: var(--gold-soft, #e6cb95);
+    font-family: var(--font-ui, "Manrope", "Segoe UI", system-ui, sans-serif);
+    font-size: 10px;
+    font-variant-numeric: tabular-nums;
+    cursor: pointer;
+    transition: border-color .16s, color .16s, background .16s;
+}
+.tc-club:hover { border-color: var(--gold, #c9a35c); color: var(--gold-bright, #efd8a4); background: rgba(201, 163, 92, .08); }
+.tc-club b { color: var(--gold-bright, #efd8a4); font-weight: 700; }
+.tc-club .club-coin-dot { width: 12px; height: 12px; }
+
+.tc-host {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0 0 9px;
+    padding: 4px 11px 4px 5px;
+    border: 1px solid rgba(201, 163, 92, .22);
+    border-radius: 999px;
+    background: rgba(8, 5, 3, .22);
+    color: var(--arc-mute, #b7a78e);
+    font-size: 9px;
+    letter-spacing: .03em;
+}
+.tc-host b { color: var(--cream, #f7eeda); font-weight: 600; }
+.tc-host-avatar { --aa-size: 28px; border-radius: 50%; }
+
+.tc-start-club {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 32px;
+    padding: 5px 12px;
+    border: 1px solid rgba(201, 163, 92, .3);
+    border-radius: 999px;
+    background: rgba(8, 5, 3, .22);
+    color: var(--arc-mute, #b7a78e);
+    font-family: var(--font-ui, "Manrope", "Segoe UI", system-ui, sans-serif);
+    font-size: 9px;
+    letter-spacing: .04em;
+    cursor: pointer;
+}
+.tc-start-club b { color: var(--gold-bright, #efd8a4); font-weight: 700; font-variant-numeric: tabular-nums; }
+.tc-start-club em {
+    padding-left: 7px;
+    border-left: 1px solid rgba(201, 163, 92, .24);
+    color: var(--gold, #c9a35c);
+    font-style: normal;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+}
+.tc-start-club:hover { border-color: var(--gold, #c9a35c); color: var(--gold-bright, #efd8a4); }
+.tc-start-note { margin: 1px 0 0; color: var(--arc-mute, #b7a78e); font-size: 9px; line-height: 1.4; }
+
+.tc-reward {
+    margin: -4px 0 12px;
+    padding: 8px 10px;
+    border: 1px solid rgba(201, 163, 92, .3);
+    border-radius: 9px;
+    background: rgba(201, 163, 92, .07);
+    line-height: 1.35;
+}
+.tc-reward b { display: block; color: var(--gold-bright, #efd8a4); font: 500 20px/1 var(--font-display, Georgia, serif); }
+.tc-reward span { display: block; margin-top: 3px; color: var(--arc-mute, #b7a78e); font-size: 9.5px; }
+
+@media (max-width: 640px) {
+    .tc-club { min-height: 29px; padding: 4px 7px; font-size: 9px; gap: 4px; }
+    .tc-club .club-coin-dot { width: 11px; height: 11px; }
+    .tc-host { margin-bottom: 7px; font-size: 8.5px; }
+    .tc-host-avatar { --aa-size: 24px; }
+    .tc-start-club { min-height: 30px; font-size: 8.5px; }
+    .tc-start-note { font-size: 8.5px; }
+}
+@media (max-height: 560px) and (min-width: 560px) {
+    .tc-host { display: none; }
+}

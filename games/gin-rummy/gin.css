@@ -347,6 +347,14 @@ a { color: inherit; text-decoration: none; }
     border-color: var(--gold-bright);
     box-shadow: 0 0 0 3px rgba(201, 163, 92, .16), inset 0 0 0 3px rgba(8, 5, 3, .3);
 }
+.g-seat .g-anne-avatar {
+    width: 38px;
+    height: 38px;
+    border-radius: 50%;
+    overflow: hidden;
+    background: radial-gradient(120% 100% at 50% 0%, #3b2724, #150e0c 78%);
+}
+.g-seat .g-anne-avatar .aa-photo { object-position: 50% 34%; }
 .g-seat[data-seat="1"] .g-seat-avatar { background: radial-gradient(circle at 35% 25%, #6b3b3f, #2b1518 68%); }
 .g-seat[data-seat="2"] .g-seat-avatar { background: radial-gradient(circle at 35% 25%, #2f4c47, #12211e 68%); }
 .g-seat[data-seat="3"] .g-seat-avatar { background: radial-gradient(circle at 35% 25%, #4b4229, #211b10 68%); }
@@ -661,7 +669,7 @@ button.g-card { color: inherit; }
     border-radius: 3px;
 }
 .g-back::after {
-    content: "K";
+    content: "G";
     position: absolute;
     left: 50%;
     top: 50%;
@@ -914,6 +922,7 @@ button.g-card { color: inherit; }
     .g-round em { display: none; }
     .g-btn { min-height: 29px; padding: 5px 8px; font-size: 8px; }
     .g-icon { width: 29px; min-height: 29px; font-size: 13px; }
+    .g-seat .g-anne-avatar { width: 31px; height: 31px; }
     .g-board {
         margin: 0 6px 6px;
         padding: 7px 6px 8px;
@@ -965,6 +974,7 @@ button.g-card { color: inherit; }
     .g-hand { --hand-card: 44px; --hand-step: 20px; }
     .g-trick { --trick-card: 38px; }
     .g-seat-avatar { width: 24px; height: 24px; font-size: 11px; }
+    .g-seat .g-anne-avatar { width: 28px; height: 28px; }
     .g-seat-name { font-size: 9px; max-width: 58px; }
     .g-seat-count { display: none; }
     .g-top .g-seat-meta { display: none; }

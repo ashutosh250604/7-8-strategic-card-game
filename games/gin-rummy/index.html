@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Gin Rummy · The Card Table</title>
     <meta name="theme-color" content="#080605">
-    <meta name="build" content="2026.12.01-2">
+    <meta name="build" content="2026.12.02-1">
     <link rel="apple-touch-icon" sizes="180x180" href="../../assets/apple-touch-icon.png?v=2026.12.01">
     <link rel="icon" type="image/png" sizes="32x32" href="../../assets/favicon-32x32.png?v=2026.12.01">
     <link rel="icon" type="image/png" sizes="16x16" href="../../assets/favicon-16x16.png?v=2026.12.01">
@@ -22,7 +22,9 @@
     <link rel="stylesheet" href="../../fonts.css">
     <!-- Loaded before the first paint so the chosen deck cannot flash. -->
     <script src="../../profile.js"></script>
-    <link rel="stylesheet" href="gin.css?v=3">
+    <link rel="stylesheet" href="../../table-standard.css">
+    <link rel="stylesheet" href="gin.css?v=4">
+    <link rel="stylesheet" href="../../club.css">
 </head>
 <body>
     <div class="g-app">
@@ -40,6 +42,9 @@
                 <em>first to 100</em>
             </div>
             <div class="g-actions">
+                <button id="g-club" class="tc-club" type="button" data-club-open="profile" aria-label="Open your club">
+                    <span class="club-coin-dot" aria-hidden="true"></span><b data-club-coins>0</b>
+                </button>
                 <button id="g-sound" class="g-icon" type="button" aria-label="Mute sound" aria-pressed="false" title="Mute sound">&#9834;</button>
                 <button id="g-rules" class="g-btn" type="button">Rules</button>
                 <button id="g-new" class="g-btn" type="button">New</button>
@@ -48,7 +53,7 @@
 
         <main id="g-board" class="g-board">
             <section class="g-seat g-top" data-seat="1" aria-label="Anne's seat">
-                <span class="g-seat-avatar" data-avatar aria-hidden="true">A</span>
+                <span class="g-seat-avatar g-anne-avatar" data-avatar data-anne-avatar data-crop="bust" aria-hidden="true"></span>
                 <span class="g-seat-copy">
                     <b class="g-seat-name" data-name>Anne</b>
                     <span class="g-seat-meta" data-meta>0 points</span>
@@ -105,7 +110,10 @@
 
             <section id="g-start" class="g-start" aria-labelledby="g-start-title">
                 <div class="g-start-inner">
-                    <p class="g-eyebrow">Two at the table</p>
+                    <p class="tc-host">
+                        <span class="tc-host-avatar" data-anne-avatar data-crop="bust" aria-hidden="true"></span>
+                        <span><b>Anne</b> deals this table.</span>
+                    </p>
                     <h1 id="g-start-title">Gin <i>Rummy</i></h1>
                     <p class="g-start-copy">Build runs and sets, draw what you need, and knock before the deadwood piles up. Gin is worth the wait.</p>
                     <ul class="g-facts" aria-label="Game facts">
@@ -116,8 +124,14 @@
                     <div class="g-start-actions">
                         <button id="g-deal" class="g-primary" type="button">Deal the cards</button>
                         <button id="g-start-rules" class="g-text" type="button">How to play</button>
+                        <button class="tc-start-club" type="button" data-club-open="store">
+                            <span class="club-coin-dot" aria-hidden="true"></span>
+                            <span><b data-club-coins>0</b> coins</span>
+                            <em>Deck store</em>
+                        </button>
                     </div>
-                    <p class="g-build">Build 2026.12.01-2</p>
+                    <p class="tc-start-note">Win the match to earn coins for card decks.</p>
+                    <p class="g-build">Build 2026.12.02-1</p>
                 </div>
             </section>
         </main>
@@ -159,6 +173,7 @@
             <p class="g-eyebrow" id="g-result-kicker">Hand complete</p>
             <h2 id="g-result-title">The hand is scored</h2>
             <p id="g-result-copy" class="g-result-copy"></p>
+            <p id="g-result-reward" class="tc-reward" hidden></p>
             <div id="g-result-scores" class="g-result-scores"></div>
             <div id="g-result-melds" class="g-result-melds"></div>
             <div class="g-modal-actions">
@@ -185,7 +200,10 @@
     <script src="../../assets/audio/manifest.js"></script>
     <script src="../../settings.js"></script>
     <script src="../../audio.js"></script>
+    <script src="../../anne-avatar.js"></script>
+    <script src="../../table-standard.js"></script>
     <script src="gin-engine.js"></script>
     <script src="gin.js"></script>
+    <script src="../../club.js"></script>
 </body>
 </html>

@@ -167,6 +167,37 @@ const profileFor = (patch = {}) => ({
 }
 
 // --------------------------------------------------------------- buy/equip
+// --------------------------------------- daily claim and collection tables
+{
+    const { api } = load({ profile: profileFor() });
+    const daily = api.claimDaily(day(3, 1, 8));
+    check('the daily table bonus pays 25 coins once',
+        daily.ok && daily.amount === 25 && daily.balance === 25 &&
+        api.get().coinsEarned === 25 && api.get().lastClaimDay === '2026-03-01', daily);
+    const again = api.claimDaily(day(3, 1, 9));
+    check('a second daily claim on the same day pays nothing',
+        again.ok === false && again.reason === 'claimed' && again.amount === 0 &&
+        api.get().balance === 25, again);
+
+    const gin = api.recordTableMatch({ id: 'gin-1', game: 'gin', result: 'win', playedAt: day(3, 1, 10) });
+    check('a Gin Rummy win pays its flat 100 plus the first win of the day',
+        gin.ok && gin.reward.base === 100 && gin.reward.targetBonus === 0 &&
+        gin.reward.dailyBonus === 40 && gin.reward.total === 140 &&
+        gin.reward.balance === 165, gin.reward);
+    const kaali = api.recordTableMatch({ id: 'kaali-1', game: 'kaali', result: 'loss', playedAt: day(3, 1, 11) });
+    const tableProfile = api.get();
+    check('a Kaali loss records the match without paying coins',
+        kaali.reward === null && tableProfile.balance === 165 &&
+        tableProfile.matches === 2 && tableProfile.wins === 1 && tableProfile.losses === 1 &&
+        tableProfile.streak === 0, tableProfile);
+    const duplicate = api.recordTableMatch({ id: 'gin-1', game: 'gin', result: 'win', playedAt: day(3, 1, 12) });
+    check('a repeated collection match id pays nothing',
+        duplicate.duplicate === true && duplicate.reward === null && api.get().balance === 165, duplicate);
+    const invalid = api.recordTableMatch({ id: 'poker-1', game: 'poker', result: 'win' });
+    check('an unknown collection game is refused', invalid.ok === false && invalid.reward === null, invalid);
+}
+
+// --------------------------------------------------------------- buy/equip
 {
     const { api, storage, context } = load({ profile: profileFor({ balance: 500 }) });
     const poor = api.buyDeck('rosewood');

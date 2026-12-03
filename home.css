@@ -114,6 +114,24 @@ img, svg { max-width: 100%; }
     transition: color .18s, border-color .18s;
 }
 .site-nav a:hover { color: var(--cream); border-color: var(--pink); }
+.nav-club {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    min-height: 34px;
+    padding: 6px 10px;
+    border: 1.5px solid rgba(201, 163, 92, .32);
+    border-radius: 999px;
+    background: rgba(0, 0, 0, .22);
+    color: var(--arc-mute);
+    font: 700 10px/1 var(--font-ui);
+    letter-spacing: .04em;
+    cursor: pointer;
+    transition: border-color .18s, color .18s, background .18s;
+}
+.nav-club:hover { border-color: var(--gold); color: var(--gold-bright); background: rgba(201, 163, 92, .08); }
+.nav-club b { color: var(--gold-soft); font-variant-numeric: tabular-nums; }
+.nav-club .club-coin-dot { width: 12px; height: 12px; }
 .site-nav .nav-play {
     padding: 11px 18px;
     border-radius: 8px;
@@ -141,24 +159,9 @@ img, svg { max-width: 100%; }
     gap: clamp(28px, 5vw, 64px);
     padding: clamp(40px, 7vh, 82px) 0 clamp(36px, 6vh, 64px);
 }
-.eyebrow {
-    display: inline-flex; align-items: center; gap: 8px;
-    padding: 7px 12px;
-    border-radius: 999px;
-    border: 1.5px solid rgba(201, 163, 92, .4);
-    background: rgba(201, 163, 92, .08);
-    font: 700 10px/1 var(--font-ui);
-    letter-spacing: .2em;
-    text-transform: uppercase;
-    color: var(--pink-soft);
-}
-.eyebrow::before {
-    content: ""; width: 6px; height: 6px; border-radius: 50%;
-    background: var(--pink); box-shadow: 0 0 10px var(--pink);
-}
 .hero h1 {
-    margin: 18px 0 16px;
-    font: 400 clamp(38px, 6.2vw, 76px)/.98 var(--font-display);
+    margin: 0 0 16px;
+    font: 400 clamp(36px, 5.6vw, 66px)/1 var(--font-display);
     letter-spacing: -.005em;
     text-transform: uppercase;
     color: var(--cream);
@@ -194,7 +197,6 @@ img, svg { max-width: 100%; }
     box-shadow: 4px 4px 0 rgba(0, 0, 0, .75), 0 0 26px rgba(214, 174, 98, .18);
 }
 .btn-primary:hover { transform: translate(-1px, -2px); box-shadow: 5px 6px 0 rgba(0, 0, 0, .78), 0 0 32px rgba(214, 174, 98, .28); }
-.btn-primary::after { content: "→"; font-size: 15px; }
 .btn-ghost {
     border-color: var(--stroke-2);
     background: rgba(255, 255, 255, .03);
@@ -217,16 +219,6 @@ img, svg { max-width: 100%; }
     border-radius: 50%;
     box-shadow: 0 0 0 2px #1a0f2b, 0 0 0 3.5px var(--pink);
 }
-.hero-note { display: flex; flex-wrap: wrap; gap: 8px 18px; margin-top: 18px; }
-.hero-note span {
-    display: inline-flex; align-items: center; gap: 7px;
-    font: 700 10px/1 var(--font-ui);
-    letter-spacing: .12em;
-    text-transform: uppercase;
-    color: var(--arc-mute);
-}
-.hero-note i { width: 5px; height: 5px; border-radius: 50%; background: var(--cyan); }
-
 .hero-art { position: relative; display: grid; place-items: center; min-height: 340px; }
 .fan { position: relative; width: min(100%, 420px); height: 340px; }
 .fan::before {
@@ -300,7 +292,7 @@ img, svg { max-width: 100%; }
     margin-bottom: 26px;
 }
 .section-head h2 {
-    margin-top: 14px;
+    margin-top: 0;
     font: 400 clamp(26px, 4vw, 40px)/1 var(--font-display);
     letter-spacing: .01em;
     text-transform: uppercase;
@@ -431,7 +423,6 @@ a.game-tile:hover, a.game-tile:focus-visible {
     color: var(--arc-mute);
 }
 .tile-go { display: inline-flex; align-items: center; gap: 6px; color: var(--pink-soft); }
-.tile-go i { font-style: normal; }
 .is-live .tile-go { color: var(--lime); }
 .is-soon .tile-go { color: var(--arc-mute); }
 
@@ -444,7 +435,7 @@ a.game-tile:hover, a.game-tile:focus-visible {
     border-top: 1px solid rgba(255, 255, 255, .07);
 }
 .about h2 {
-    margin-top: 14px;
+    margin-top: 0;
     font: 400 clamp(26px, 3.6vw, 38px)/1.06 var(--font-display);
     text-transform: uppercase;
     color: var(--cream);
@@ -521,7 +512,6 @@ a.game-tile:hover, a.game-tile:focus-visible {
     .hero h1 { font-size: clamp(32px, 10vw, 46px); }
     .lede { font-size: 13.5px; }
     .hero-actions .btn { flex: 1 1 auto; padding: 0 16px; font-size: 11px; }
-    .hero-note { gap: 8px 12px; }
     .section-head { flex-direction: column; align-items: flex-start; gap: 10px; }
     .game-grid { grid-template-columns: 1fr; }
     .tile-visual { height: 168px; }

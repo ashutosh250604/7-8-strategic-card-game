@@ -11,7 +11,7 @@
 
     const $ = (id) => document.getElementById(id);
     const profile = window.TableProfile ? window.TableProfile.get() : { name: 'You' };
-    const playerName = (profile && profile.name) || 'You';
+    let playerName = (profile && profile.name) || 'You';
     const AI_NAME = 'Anne';
     const AI_DELAY = 520;
     const SETTLE_DELAY = 420;
@@ -25,6 +25,8 @@
     let toastTimer = null;
     let soundOn = window.TableSettings ? window.TableSettings.get().sound !== false : true;
     let lastFocused = null;
+    let matchId = null;
+    let riffleBusy = false;
 
     // ------------------------------------------------------------------ audio
     function sfx(name) {
@@ -60,11 +62,14 @@
     // ------------------------------------------------------------------ cards
     function faceMarkup(card) {
         const red = isRed(card);
-        return `<span class="g-face${red ? ' is-red' : ''}">`
-            + `<span class="g-corner tl"><b>${G.rankOf(card)}</b><i>${glyph(card)}</i></span>`
-            + `<span class="g-card-center"><b>${G.rankOf(card)}</b><i>${glyph(card)}</i></span>`
-            + `<span class="g-corner br"><b>${G.rankOf(card)}</b><i>${glyph(card)}</i></span>`
-            + '</span>';
+        const rank = G.rankOf(card);
+        const suit = G.suitOf(card);
+        const inner = window.TableCards
+            ? TableCards.faceHTML(rank, suit)
+            : `<span class="g-corner tl"><b>${rank}</b><i>${glyph(card)}</i></span>`
+                + `<span class="g-card-center"><b>${rank}</b><i>${glyph(card)}</i></span>`
+                + `<span class="g-corner br"><b>${rank}</b><i>${glyph(card)}</i></span>`;
+        return `<span class="g-face tc-face${red ? ' is-red' : ''}">${inner}</span>`;
     }
 
     function handCardMarkup(card, index, active, selectedCard) {
@@ -101,7 +106,8 @@
     function renderSeats() {
         $('g-player-name').textContent = playerName;
         $('g-player-score').textContent = points(game.scores[0]);
-        document.querySelector('.g-you-avatar').textContent = initialOf(playerName);
+        const youAvatar = document.querySelector('.g-you-avatar');
+        if (youAvatar) youAvatar.textContent = initialOf(playerName);
         $('g-player-turn').hidden = !(game.phase === 'draw' || game.phase === 'discard') || game.turn !== 0;
 
         const seat = document.querySelector('.g-seat[data-seat="1"]');
@@ -109,7 +115,8 @@
             const cards = game.hands[1] ? game.hands[1].length : 0;
             seat.querySelector('[data-name]').textContent = nameOf(1);
             seat.querySelector('[data-meta]').textContent = points(game.scores[1]);
-            seat.querySelector('[data-avatar]').textContent = initialOf(nameOf(1));
+            const avatar = seat.querySelector('[data-avatar]');
+            if (avatar && !avatar.hasAttribute('data-anne-avatar')) avatar.textContent = initialOf(nameOf(1));
             seat.querySelector('[data-count]').textContent = String(cards);
             seat.querySelector('[data-backs]').innerHTML = Array.from({ length: Math.min(5, cards) }, (_, index) => miniBack(index)).join('');
             seat.classList.toggle('is-turn', (game.phase === 'draw' || game.phase === 'discard') && game.turn === 1);
@@ -421,6 +428,20 @@
         $('g-result-melds').append(section);
     }
 
+    // One settlement path for every collection table: club.js records the
+    // match, pays once per id and paints the coin line.
+    function paintMatchReward(winner) {
+        if (!window.TableClub || !TableClub.settleMatch) return;
+        if (!matchId) matchId = TableClub.nextMatchId('gin');
+        TableClub.settleMatch({
+            id: matchId,
+            game: 'gin',
+            label: 'Gin',
+            result: winner === 0 ? 'win' : 'loss',
+            target: $('g-result-reward')
+        });
+    }
+
     function showResult() {
         if (game.phase !== 'round-over' && game.phase !== 'match-over') return;
         const r = game.roundResult;
@@ -467,6 +488,7 @@
             );
         }
         $('g-result-next').textContent = isMatch ? 'Play again' : 'Next hand';
+        if (isMatch) paintMatchReward(winner);
         openModal('g-result-modal');
         if (isMatch) {
             sfx(winner === 0 ? 'victory' : 'defeat');
@@ -476,7 +498,7 @@
 
     function nextHand() {
         if (game.phase === 'match-over') {
-            startNewMatch();
+            beginMatch();
             return;
         }
         if (game.phase !== 'round-over') return;
@@ -500,16 +522,36 @@
         paused = false;
         busy = false;
         selected = null;
+        matchId = null;
         closeModal('g-result-modal');
         closeModal('g-confirm-modal');
         closeModal('g-rules-modal');
         game = G.createGame({ names: [playerName, AI_NAME] });
         G.startMatch(game);
         render();
-        sfx('shuffle');
-        haptic('select');
+        haptic('deal');
         if (game.turn === 1) scheduleAI(820);
         else focusDraw();
+    }
+
+    // The riffle is the table's own beat: a visible two-packet shuffle before
+    // the engine deals. The state stays idle until the pack is squared.
+    async function beginMatch() {
+        if (riffleBusy) return;
+        riffleBusy = true;
+        // Clear the result or New sheet before the pack is in the air.
+        closeModal('g-result-modal');
+        closeModal('g-confirm-modal');
+        closeModal('g-rules-modal');
+        unlockAudio();
+        if (window.GameAudio) {
+            try { GameAudio.play('shuffle', { maxSeconds: 2.2 }); } catch (e) { /* optional */ }
+        }
+        if (window.TableShuffle) {
+            try { await TableShuffle.play({ label: 'Shuffling the deck' }); } catch (e) { /* show the deal */ }
+        }
+        startNewMatch();
+        riffleBusy = false;
     }
 
     // ------------------------------------------------------------------ modals
@@ -524,6 +566,7 @@
     }
 
     function resumeAI() {
+        if (riffleBusy) return;
         if (!paused) return;
         paused = false;
         busy = false;
@@ -593,14 +636,14 @@
     $('g-discard-pile').addEventListener('click', () => takeTurnDraw('take'));
     $('g-discard').addEventListener('click', () => humanDiscard(false));
     $('g-knock').addEventListener('click', () => humanDiscard(true));
-    $('g-deal').addEventListener('click', () => { unlockAudio(); startNewMatch(); });
+    $('g-deal').addEventListener('click', beginMatch);
     $('g-start-rules').addEventListener('click', () => openModal('g-rules-modal'));
     $('g-rules').addEventListener('click', () => openModal('g-rules-modal'));
     $('g-rules-close').addEventListener('click', () => closeModal('g-rules-modal'));
     $('g-result-next').addEventListener('click', nextHand);
     $('g-new').addEventListener('click', showNewConfirm);
     $('g-confirm-cancel').addEventListener('click', () => closeModal('g-confirm-modal'));
-    $('g-confirm-accept').addEventListener('click', startNewMatch);
+    $('g-confirm-accept').addEventListener('click', beginMatch);
     $('g-sound').addEventListener('click', () => {
         if (!window.TableSettings) return;
         const next = !window.TableSettings.get().sound;
@@ -658,6 +701,18 @@
     });
 
     document.addEventListener('tablesettings:change', updateSound);
+
+    document.addEventListener('tableprofile:change', () => {
+        if (!window.TableProfile) return;
+        playerName = TableProfile.get().name || 'You';
+        game.names[0] = playerName;
+        renderSeats();
+    });
+
+    // The club sits above the table. Pause Anne while a sheet is open, then let
+    // her finish the turn when it closes.
+    document.addEventListener('club:open', pauseAI);
+    document.addEventListener('club:close', resumeAI);
 
     window.GinGame = {
         get state() { return game; },

@@ -15,8 +15,12 @@
     const BASE_REWARD = { easy: 60, medium: 100, hard: 160 };
     const TARGET_BONUS = { 3: 0, 5: 40, 7: 80 };
     const DAILY_BONUS = 40;
+    const DAILY_CLAIM = 25;
     const STREAK_BONUS = 30;
     const STREAK_EVERY = 3;
+    // A finished match at the two collection tables pays a flat win reward.
+    // The 7-8 table keeps its difficulty and target bonuses above.
+    const TABLE_REWARD = Object.freeze({ gin: 100, kaali: 120 });
 
     const DECKS = Object.freeze([
         Object.freeze({ id: 'ivory', name: 'Classic Ivory', price: 0, blurb: 'Emerald felt, ivory cards and warm gold. The table as it was built.' }),
@@ -42,6 +46,7 @@
         owned: ['ivory'],
         equipped: 'ivory',
         lastWinDay: null,
+        lastClaimDay: null,
         recorded: [],
         seeded: false
     });
@@ -83,6 +88,9 @@
         out.equipped = out.owned.includes(raw.equipped) ? raw.equipped : 'ivory';
         out.lastWinDay = typeof raw.lastWinDay === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(raw.lastWinDay)
             ? raw.lastWinDay
+            : null;
+        out.lastClaimDay = typeof raw.lastClaimDay === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(raw.lastClaimDay)
+            ? raw.lastClaimDay
             : null;
         out.recorded = Array.isArray(raw.recorded)
             ? raw.recorded.filter((id) => typeof id === 'string' && id.length > 0 && id.length <= 80).slice(0, MAX_RECORDED)
@@ -143,6 +151,7 @@
             owned: current.owned.slice(),
             equipped: current.equipped,
             lastWinDay: current.lastWinDay,
+            lastClaimDay: current.lastClaimDay,
             seeded: current.seeded
         };
     }
@@ -224,13 +233,23 @@
         };
     }
 
+    function normaliseTableMatch(value) {
+        if (!value || typeof value !== 'object') return null;
+        if (value.result !== 'win' && value.result !== 'loss') return null;
+        if (!Object.prototype.hasOwnProperty.call(TABLE_REWARD, value.game)) return null;
+        const id = typeof value.id === 'string' ? value.id.trim().slice(0, 80) : '';
+        if (!id) return null;
+        const playedAt = Number.isFinite(Number(value.playedAt)) && Number(value.playedAt) > 0 ? Number(value.playedAt) : Date.now();
+        return { id, result: value.result, game: value.game, playedAt, trumps: 0 };
+    }
+
     /*
      * Record one finished match and pay a win once. The match id is the wallet's
      * dedupe key: a re-render or a repeated call cannot pay the same match twice.
+     * Both the 7-8 rules and the collection tables settle through this path so
+     * wins, streaks and the daily first-win bonus stay consistent everywhere.
      */
-    function recordMatch(value) {
-        const match = normaliseMatch(value);
-        if (!match) return { ok: false, duplicate: false, reward: null, profile: get() };
+    function settleMatch(match, base, targetBonus) {
         if (current.recorded.includes(match.id)) {
             return { ok: true, duplicate: true, reward: null, profile: get() };
         }
@@ -249,8 +268,6 @@
         let reward = null;
         if (match.result === 'win') {
             const day = dayKey(match.playedAt);
-            const base = BASE_REWARD[match.difficulty];
-            const targetBonus = TARGET_BONUS[match.target];
             const dailyBonus = current.lastWinDay === day ? 0 : DAILY_BONUS;
             const streakBonus = current.streak % STREAK_EVERY === 0 ? STREAK_BONUS : 0;
             const total = base + targetBonus + dailyBonus + streakBonus;
@@ -273,6 +290,39 @@
         persist();
         announce();
         return { ok: true, duplicate: false, reward, profile: get() };
+    }
+
+    function recordMatch(value) {
+        const match = normaliseMatch(value);
+        if (!match) return { ok: false, duplicate: false, reward: null, profile: get() };
+        return settleMatch(match, BASE_REWARD[match.difficulty], TARGET_BONUS[match.target]);
+    }
+
+    /*
+     * Gin Rummy and Kaali Ki Begum finish a match rather than a 3/5/7-point
+     * target, so they have their own small validator and a flat win reward.
+     * Everything else, including duplicate protection, is shared with 7-8.
+     */
+    function recordTableMatch(value) {
+        const match = normaliseTableMatch(value);
+        if (!match) return { ok: false, duplicate: false, reward: null, profile: get() };
+        const result = settleMatch(match, TABLE_REWARD[match.game], 0);
+        if (result.reward) result.reward.game = match.game;
+        return result;
+    }
+
+    // One local bonus a day. It is a reason to return, not a purchase path.
+    function claimDaily(timestamp) {
+        const day = dayKey(timestamp);
+        if (current.lastClaimDay === day) {
+            return { ok: false, reason: 'claimed', amount: 0, day, profile: get() };
+        }
+        current.lastClaimDay = day;
+        current.balance += DAILY_CLAIM;
+        current.coinsEarned += DAILY_CLAIM;
+        persist();
+        announce();
+        return { ok: true, amount: DAILY_CLAIM, balance: current.balance, day, profile: get() };
     }
 
     function buyDeck(id) {
@@ -326,12 +376,16 @@
         DECKS,
         DECK_IDS,
         DEFAULTS,
+        DAILY_CLAIM,
+        TABLE_REWARD,
         get,
         deckById,
         dayKey,
         cleanName,
         normalise,
         recordMatch,
+        recordTableMatch,
+        claimDaily,
         buyDeck,
         equipDeck,
         rename,

@@ -1556,7 +1556,6 @@ html[data-motion="reduced"] .modal-content { animation-duration: .12s; }
 }
 .nav-play:hover { background: var(--gold); color: var(--ink); }
 .hero { border-bottom: 1px solid var(--line-soft); }
-.hero .eyebrow, .section-head .eyebrow { color: var(--gold-dim); }
 .hero h1 { font-family: var(--font-display); font-weight: 500; color: var(--cream); }
 .hero h1 em { color: var(--gold-soft); }
 .hero .lede { color: var(--arc-dim); }
@@ -1584,8 +1583,6 @@ html[data-motion="reduced"] .modal-content { animation-duration: .12s; }
     color: var(--arc-dim);
 }
 .hero-host b { color: var(--gold-soft); font-family: var(--font-display); font-weight: 500; }
-.hero-note span { color: var(--arc-mute); }
-.hero-note i { background: var(--gold); }
 .fan::before { background: radial-gradient(closest-side, rgba(201, 163, 92, .22), transparent 70%); }
 .fan-card { border: 1px solid rgba(201, 163, 92, .4); box-shadow: 0 22px 40px rgba(0, 0, 0, .5), inset 0 0 0 4px rgba(255, 255, 255, .4); }
 .fan-card.back { background: linear-gradient(160deg, #3d2228, #211216); }
@@ -1945,16 +1942,6 @@ html[data-motion="reduced"] .modal-content { animation-duration: .12s; }
 
 .hero-host {
     background: rgba(0, 0, 0, .18);
-}
-
-.eyebrow {
-    color: var(--gold);
-    font-size: 10.5px;
-}
-
-.hero-note span {
-    color: var(--arc-mute);
-    font-size: 10.5px;
 }
 
 .tile-badge {

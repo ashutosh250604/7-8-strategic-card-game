@@ -151,13 +151,33 @@ function browserExecutable() {
         soon: document.querySelectorAll('.game-tile.is-soon').length,
         href: document.querySelector('.game-tile.is-live').getAttribute('href'),
         action: document.querySelector('.game-tile.is-live .tile-go').textContent.replace(/\s+/g, ' ').trim(),
-        overflow: document.documentElement.scrollWidth - innerWidth
+        overflow: document.documentElement.scrollWidth - innerWidth,
+        club: !!document.querySelector('[data-club-home]'),
+        clubName: (document.querySelector('[data-home-name]') || {}).textContent,
+        clubDeck: (document.querySelector('[data-home-deck]') || {}).textContent,
+        clubWallets: document.querySelectorAll('[data-club-coins]').length
     }));
     console.log('HOME:', JSON.stringify(home));
     if (home.tiles !== 8 || home.live !== 3 || home.soon !== 4) bad('launcher tile counts are wrong');
     if (!home.href.endsWith('games/7-8/index.html')) bad('live tile href is wrong: ' + home.href);
     if (!/Deal the cards/i.test(home.action)) bad('live tile does not use the Deal action');
     if (home.overflow > 1) bad('launcher overflows at 1280x900: ' + home.overflow);
+    if (!home.club || home.clubName !== 'You' || !/Ivory/.test(home.clubDeck) || home.clubWallets < 2) {
+        bad('home club card is missing its profile, wallet or deck');
+    }
+    await page.click('[data-club-home] [data-club-open="store"]');
+    await page.waitForFunction(() => {
+        const sheet = document.getElementById('club-store');
+        return !!sheet && !sheet.hidden;
+    }, { timeout: 2500 });
+    const homeStore = await page.evaluate(() => ({
+        decks: document.querySelectorAll('#club-store-grid .club-deck-card').length,
+        balance: document.getElementById('club-store-balance').textContent
+    }));
+    console.log('HOME STORE:', JSON.stringify(homeStore));
+    if (homeStore.decks !== 5 || homeStore.balance !== '0') bad('home deck store did not open with five decks');
+    await page.keyboard.press('Escape');
+    await sleep(120);
     await shot('e2e-home.png');
 
     await page.setViewport({ width: 390, height: 844 });
@@ -169,6 +189,22 @@ function browserExecutable() {
     console.log('HOME MOBILE:', JSON.stringify(homeMobile));
     if (homeMobile.overflow > 1) bad('launcher overflows at 390x844: ' + homeMobile.overflow);
     if (homeMobile.cols !== 1) bad('launcher is not one column at 390px');
+
+    await page.setViewport({ width: 320, height: 568 });
+    await sleep(150);
+    const homeNarrow = await page.evaluate(() => {
+        const club = document.querySelector('[data-club-home]').getBoundingClientRect();
+        return {
+            overflow: document.documentElement.scrollWidth - innerWidth,
+            clubLeft: Math.round(club.left),
+            clubRight: Math.round(club.right),
+            clubScroll: document.querySelector('[data-club-home]').scrollWidth - document.querySelector('[data-club-home]').clientWidth
+        };
+    });
+    console.log('HOME 320:', JSON.stringify(homeNarrow));
+    if (homeNarrow.overflow > 1 || homeNarrow.clubLeft < 0 || homeNarrow.clubRight > 320 || homeNarrow.clubScroll > 1) {
+        bad('home club card overflows at 320x568');
+    }
     await page.setViewport({ width: 1280, height: 900 });
 
     // Keyboard activation of the live tile (anchors navigate on Enter).

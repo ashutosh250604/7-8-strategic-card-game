@@ -11,8 +11,8 @@
 
     const $ = (id) => document.getElementById(id);
     const profile = window.TableProfile ? window.TableProfile.get() : { name: 'You' };
-    const playerName = (profile && profile.name) || 'You';
-    const AI_NAMES = ['Mala', 'Nikhil', 'Grace'];
+    let playerName = (profile && profile.name) || 'You';
+    const AI_NAMES = ['Mala', 'Anne', 'Grace'];
     const AI_DELAY = 470;
     const TRICK_PAUSE = 880;
 
@@ -23,10 +23,11 @@
     let displayTrick = null;
     let aiTimer = null;
     let stepToken = 0;
-    let resultMode = 'round';
     let toastTimer = null;
     let soundOn = window.TableSettings ? window.TableSettings.get().sound !== false : true;
     let lastFocused = null;
+    let matchId = null;
+    let riffleBusy = false;
 
     const SUIT_WORD = { S: 'spades', H: 'hearts', D: 'diamonds', C: 'clubs' };
 
@@ -76,12 +77,12 @@
         const red = suit === 'H' || suit === 'D';
         const glyph = E.SUIT_GLYPH[suit];
         const danger = card === 'QS' ? '<span class="k-danger" aria-hidden="true">13</span>' : '';
-        return `<span class="k-face${red ? ' is-red' : ''}">`
-            + `<span class="k-corner tl"><b>${rank}</b><i>${glyph}</i></span>`
-            + `<span class="k-card-center"><b>${rank}</b><i>${glyph}</i></span>`
-            + `<span class="k-corner br"><b>${rank}</b><i>${glyph}</i></span>`
-            + danger
-            + '</span>';
+        const inner = window.TableCards
+            ? TableCards.faceHTML(rank, suit)
+            : `<span class="k-corner tl"><b>${rank}</b><i>${glyph}</i></span>`
+                + `<span class="k-card-center"><b>${rank}</b><i>${glyph}</i></span>`
+                + `<span class="k-corner br"><b>${rank}</b><i>${glyph}</i></span>`;
+        return `<span class="k-face tc-face${red ? ' is-red' : ''}">${inner}${danger}</span>`;
     }
 
     function handCardMarkup(card, index, playable, isSelected) {
@@ -147,7 +148,8 @@
             const cards = game.hands[player] ? game.hands[player].length : 0;
             seat.querySelector('[data-name]').textContent = nameOf(player);
             seat.querySelector('[data-meta]').textContent = `${score} ${score === 1 ? 'pt' : 'pts'}`;
-            seat.querySelector('[data-avatar]').textContent = initialOf(nameOf(player));
+            const avatar = seat.querySelector('[data-avatar]');
+            if (avatar && !avatar.hasAttribute('data-anne-avatar')) avatar.textContent = initialOf(nameOf(player));
             seat.querySelector('[data-count]').textContent = String(cards);
             const backs = seat.querySelector('[data-backs]');
             const shown = Math.min(5, cards);
@@ -468,6 +470,20 @@
         });
     }
 
+    // One settlement path for every collection table: club.js records the
+    // match, pays once per id and paints the coin line.
+    function paintMatchReward(winner) {
+        if (!window.TableClub || !TableClub.settleMatch) return;
+        if (!matchId) matchId = TableClub.nextMatchId('kaali');
+        TableClub.settleMatch({
+            id: matchId,
+            game: 'kaali',
+            label: 'Kaali',
+            result: winner === 0 ? 'win' : 'loss',
+            target: $('k-result-reward')
+        });
+    }
+
     function showResult() {
         if (game.phase !== 'round-over' && game.phase !== 'match-over') return;
         const isMatch = game.phase === 'match-over';
@@ -476,7 +492,6 @@
         const roundPoints = game.roundScores ? game.roundScores.points : [0, 0, 0, 0];
         const shooter = game.roundScores ? game.roundScores.shooter : null;
 
-        resultMode = isMatch ? 'match' : 'round';
         $('k-result-kicker').textContent = isMatch ? 'Match complete' : `Round ${game.round} complete`;
         $('k-result-title').textContent = isMatch
             ? (winner === 0 ? 'You take the table' : `${nameOf(winner)} takes the table`)
@@ -494,6 +509,7 @@
         }));
         buildResultRows(rows, shooter, game.scores.indexOf(low));
         $('k-result-next').textContent = isMatch ? 'Play again' : 'Next round';
+        if (isMatch) paintMatchReward(winner);
         openModal('k-result-modal');
         if (isMatch) {
             sfx(winner === 0 ? 'victory' : 'defeat');
@@ -503,7 +519,7 @@
 
     function nextRound() {
         if (game.phase === 'match-over') {
-            dealNewMatch();
+            beginMatch();
             return;
         }
         if (game.phase !== 'round-over') return;
@@ -530,16 +546,35 @@
         selected.clear();
         busy = false;
         displayTrick = null;
+        matchId = null;
         closeModal('k-result-modal');
         closeModal('k-confirm-modal');
         closeModal('k-rules-modal');
         game = E.createGame({ names: [playerName].concat(AI_NAMES) });
         E.startMatch(game);
         render();
-        sfx('shuffle');
         haptic('deal');
         if (game.phase === 'playing' && game.turn !== 0) scheduleAI(850);
         else focusFirstPlayable();
+    }
+
+    // A visible two-packet riffle before the engine deals, matching 7-8.
+    async function beginMatch() {
+        if (riffleBusy) return;
+        riffleBusy = true;
+        // Clear the result or New sheet before the pack is in the air.
+        closeModal('k-result-modal');
+        closeModal('k-confirm-modal');
+        closeModal('k-rules-modal');
+        unlockAudio();
+        if (window.GameAudio) {
+            try { GameAudio.play('shuffle', { maxSeconds: 2.2 }); } catch (e) { /* optional */ }
+        }
+        if (window.TableShuffle) {
+            try { await TableShuffle.play({ label: 'Shuffling the deck' }); } catch (e) { /* show the deal */ }
+        }
+        dealNewMatch();
+        riffleBusy = false;
     }
 
     // ------------------------------------------------------------------ modals
@@ -553,6 +588,7 @@
     }
 
     function resumeAI() {
+        if (riffleBusy) return;
         if (!paused) return;
         paused = false;
         render();
@@ -599,17 +635,14 @@
     });
 
     $('k-pass-confirm').addEventListener('click', choosePass);
-    $('k-deal').addEventListener('click', () => {
-        unlockAudio();
-        dealNewMatch();
-    });
+    $('k-deal').addEventListener('click', beginMatch);
     $('k-start-rules').addEventListener('click', () => openModal('k-rules-modal'));
     $('k-rules').addEventListener('click', () => openModal('k-rules-modal'));
     $('k-rules-close').addEventListener('click', () => closeModal('k-rules-modal'));
     $('k-result-next').addEventListener('click', nextRound);
     $('k-new').addEventListener('click', showNewConfirm);
     $('k-confirm-cancel').addEventListener('click', () => closeModal('k-confirm-modal'));
-    $('k-confirm-accept').addEventListener('click', dealNewMatch);
+    $('k-confirm-accept').addEventListener('click', beginMatch);
     $('k-sound').addEventListener('click', () => {
         if (!window.TableSettings) return;
         const next = !window.TableSettings.get().sound;
@@ -642,6 +675,16 @@
     document.addEventListener('tablesettings:change', () => {
         updateSoundButton();
     });
+
+    document.addEventListener('tableprofile:change', () => {
+        if (!window.TableProfile) return;
+        playerName = TableProfile.get().name || 'You';
+        game.names[0] = playerName;
+        renderSeats();
+    });
+
+    document.addEventListener('club:open', pauseAI);
+    document.addEventListener('club:close', resumeAI);
 
     // A small, stable handle for browser checks and future table features.
     window.KaaliGame = {

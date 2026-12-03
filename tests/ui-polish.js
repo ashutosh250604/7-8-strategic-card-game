@@ -473,7 +473,7 @@ const server = http.createServer((req, res) => {
         const out = { portrait: null, text: {} };
         const img = document.querySelector('.hero-host-avatar .aa-photo');
         out.portrait = { loaded: !!(img && img.complete && img.naturalWidth > 0), src: img && img.getAttribute('src') };
-        for (const sel of ['.hero-host', '.hero-note span', '.tile-players', '.tile-footer', '.section-head p', '.eyebrow']) {
+        for (const sel of ['.hero-host', '.tile-players', '.tile-footer', '.section-head p']) {
             const el = document.querySelector(sel);
             if (!el) continue;
             const cs = getComputedStyle(el);

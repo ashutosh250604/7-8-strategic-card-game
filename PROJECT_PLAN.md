@@ -17,6 +17,65 @@ The game should feel like a finished product, not a demo or a collection of unre
 - Some previous experimental files may exist in `_archive/abandoned-attempt/`; inspect before touching.
 - Phase 2 work may already exist. Inspect the current working tree and recent changes before deciding what remains.
 
+## Shared Table Standard, Club and Gamified Home (December 2, 2026)
+
+- **One card face everywhere.** `table-standard.js` / `table-standard.css`
+  now own the ivory card face: the same corner index, pips for 2–10, the ace
+  and framed court panels that 7–8 already used. Gin Rummy and Kaali Ki
+  Begum render through `TableCards.faceHTML()` and keep their own table CSS
+  for size and layout. The Kaali queen of spades keeps its 13-point danger
+  marker as a separate overlay.
+- **One riffle everywhere.** `TableShuffle.play()` builds a 30-back pack from
+  the equipped deck variables, splits it into two packets, releases the cards
+  in three waves and squares the pack before the engine deals. Every Gin and
+  Kaali deal (start, rematch, new match) uses it; calm motion uses a 620ms
+  version, and the recording is capped at 2.2s. The old silent deal and the
+  controller-level `shuffle` sound were removed.
+- **Anne at the newer tables.** Gin Rummy's opponent seat and Kaali Ki
+  Begum's north seat and start panel use the same `anne-avatar.js` portrait
+  and crop as 7–8. Kaali's other two AI seats keep their initials; the host
+  line announces Anne, Mala and Grace at the table.
+- **A real shop and wallet.** `club.js` / `club.css` inject one local profile
+  sheet and one deck store on the home and both newer tables. The header coin
+  pill opens the profile; the start panel opens the store; the same five decks
+  are previewed, bought in two taps and equipped. `profile.js` now also owns
+  the 25-coin daily claim (`claimDaily`) and flat collection rewards through
+  `recordTableMatch()`: Gin 100, Kaali 120, win only, with the same first-win,
+  streak and duplicate-id protection as 7–8. The result sheet shows the coin
+  line; a loss records the match and hides it.
+- **One shared table chrome.** The coin pill, host line, start-panel store
+  link, start note and result reward are defined once in `table-standard.css`
+  (`.tc-club`, `.tc-host`, `.tc-start-club`, `.tc-start-note`, `.tc-reward`);
+  Gin and Kaali keep only their own sizes. `TableClub.nextMatchId()` and
+  `TableClub.settleMatch()` in `club.js` replace the copied reward code, so a
+  result sheet that renders twice repaints the same reward instead of paying
+  again. Only one deck card can wait for a confirming tap, a blocked riffle
+  animation always resolves so the deal cannot stall, and a second riffle
+  clears any pack still on screen.
+- **The home is a club, not a brochure.** The hero keeps Anne and the three
+  live tables, then a `[data-club-home]` dashboard renders the local player's
+  rank, wins, matches, streak, progress to the next rank, equipped deck, daily
+  bonus and profile/store actions. The unslop pass removed the hero eyebrow,
+  the three-dot fact row, the tile arrows and the old “Arcade edition” footer,
+  and rewrote the copy as concrete facts about the tables, coins and decks.
+- **Verified.** `profile-store.js` 31/31 (the new daily and collection reward
+  cases included); `gin-rules.js` 37/37; `kaali-rules.js` 39/39;
+  `gin-browser.js` 72/72 (Anne portrait, shared face/riffle, club sheet and
+  daily claim, deck store, coin reward, existing layout and modal checks);
+  `kaali-browser.js` 39/39 (Anne host and north seat, shared face/riffle,
+  club sheet, loss reward); `tutorial-e2e.js` clean on the launcher, home store, 7–8 flows,
+  settings and match history. Layout floors remain 52×73 cards, 36px controls
+  and 10.5px labels at 320, with no page overflow.
+- **Honest limits.** The club is local to one browser and has no account or
+  cross-device sync. Coins are earned only; there is no purchase path. The
+  newer tables still have no saved match history, pass-and-play or network
+  mode. Verification is headless Edge/Chromium, not a physical-phone pass;
+  speaker, vibration and real touch remain untested.
+- **Next milestone:** save/resume and match history for the newer tables, then
+  local pass-and-play and the approved P2P room-code friend mode. The 7–8
+  table keeps its own in-page profile/store; a future pass can decide whether
+  to migrate it to the shared club layer.
+
 ## Gin Rummy - Two-Seat Draw & Discard (December 1, 2026)
 
 - **Playable.** The collection's third live table is `games/gin-rummy/`. It is a
@@ -41,8 +100,10 @@ The game should feel like a finished product, not a demo or a collection of unre
   card stock; sound, haptics and reduced motion use the shared layers.
 - **Session shape.** Local to the tab. The player deals, the first hand starts
   with the human, the next hand alternates the starter, and New asks before
-  clearing the match. No wallet award, saved match history, account or network
-  mode was added. The page boots from `file://` as a folder game.
+  clearing the match. A finished match now records into the shared club wallet
+  and pays 100 coins on a win; a loss records without coins. Saved match
+  history, account and network mode are still absent. The page boots from
+  `file://` as a folder game.
 - **Mobile floors (December 2, 2026).** At 320 the hand and piles sit at
   52×73, every touch control is at least 36px and the table labels are at least
   10.5px, with a 12px felt gutter at 320 and 14px at 360/390. The controller
@@ -51,11 +112,13 @@ The game should feel like a finished product, not a demo or a collection of unre
   opener.
 - **Verified.** `tests/gin-rules.js` 37/37 (deck, meld search, deadwood, runs,
   layoffs, draw/discard, knock, gin, undercut, stock exhaustion, target scoring
-  and a full AI match); `tests/gin-browser.js` 63/63 (deal, take/draw, select,
-  discard, AI turn return, the 320x568 / 360x800 / 390x844 / 1440x900 fit with
-  52×73 cards, 36px controls and 10.5px labels, knock and match results, next
-  hand, rematch, rules, modal focus, `file://` boot, no console or request
-  errors). The launcher suite is rerun after the live-tile count change.
+  and a full AI match); `tests/gin-browser.js` 72/72 (Anne portrait, shared
+  card faces and riffle, club sheet and daily claim, deck store, deal,
+  take/draw, select, discard, AI turn return, the 320x568 / 360x800 / 390x844 /
+  1440x900 fit with 52×73 cards, 36px controls and 10.5px labels, knock and
+  match results with the coin line, next hand, rematch, rules, modal focus,
+  `file://` boot, no console or request errors). The launcher suite is rerun
+  after the home club change.
 - **Icons.** The supplied crown, cards and chips artwork now supplies the
   favicon (16/32/ICO), 180px Apple touch icon, 192/512 installation icons and a
   512px maskable Android icon. Both web manifests carry the versioned icon URLs,
@@ -73,7 +136,7 @@ The game should feel like a finished product, not a demo or a collection of unre
 
 - **Playable.** The collection's second live table is `games/kaali-ki-begum/`.
   It is a complete four-player Hearts game with a local player and three AI
-  seats (Mala, Nikhil and Grace). The tile is a live link. At that point the
+  seats (Mala, Anne and Grace). The tile is a live link. At that point the
   collection read 2 ready / 5 in the works; Gin Rummy is now the third live
   table (see the section above).
 - **Rules.** A 52-card deck, thirteen cards each, passing left/right/across/hold,
@@ -88,14 +151,18 @@ The game should feel like a finished product, not a demo or a collection of unre
   through the same `html[data-deck]` variables as 7-8; the player's profile name
   fills the bottom seat. Sound, haptics and reduced motion use the shared
   settings and audio layers.
-- **Session shape.** The page owns no wallet or global match history yet. A
-  match is local to the tab, starts when the player deals, and can be restarted
-  with the New confirmation. No account, network or backend was added.
+- **Session shape.** The page shares the local club wallet now: a finished
+  match records and pays 120 coins on a win; a loss records without coins. A
+  match remains local to the tab, starts when the player deals, and can be
+  restarted with the New confirmation. No saved match history, account, network
+  or backend was added.
 - **Verified.** `tests/kaali-rules.js` 39/39 (deal, passing rotations, follow
   suit, first-trick restrictions, QS, hearts broken, moon, target, illegal
-  moves, and a full AI match); `tests/kaali-browser.js` 32/32 (deal, three-card
-  pass, legal play, 320x568 / 390x844 / 1440x900 fit, round and match result,
-  rematch, rules, no console or request errors). The launcher suite
+  moves, and a full AI match); `tests/kaali-browser.js` 39/39 (Anne host and
+  north seat portraits, shared card faces and riffle, club sheet, deal,
+  three-card pass, legal play, 320x568 / 390x844 / 1440x900 fit, round and
+  match result, loss recording, rematch, rules, no console or request errors).
+  The launcher suite
   `tutorial-e2e` was rerun clean with the new tile counts; the remaining 7-8
   suites were not touched by this additive page.
 - **Honest limits.** This is headless Edge emulation, not a physical-phone pass;
@@ -530,6 +597,13 @@ Avoid multiplayer, online services, large feature expansions, and unnecessary de
 
 ### Done
 
+- **Shared table standard and club (December 2, 2026, complete):** canonical
+  pip/court faces and the two-packet riffle on Gin Rummy and Kaali Ki Begum;
+  Anne's portrait on both newer tables; the shared local profile, deck store,
+  daily bonus and win rewards; and the gamified home club dashboard. The
+  profile store now covers 31 checks, Gin browser 72 and Kaali browser 39.
+  A review pass then moved the shared table chrome and reward settlement into
+  the shared sheets and removed the dead hero-eyebrow rules from `theme.css`.
 - **Profile, coins and store (milestone 9, complete):** local all-time profile
   seeded once from match history, win-only coin wallet with duplicate-match
   protection, result reward line, five cosmetic deck themes and the Profile and

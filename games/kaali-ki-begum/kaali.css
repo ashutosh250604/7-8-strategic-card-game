@@ -347,6 +347,14 @@ a { color: inherit; text-decoration: none; }
     border-color: var(--gold-bright);
     box-shadow: 0 0 0 3px rgba(201, 163, 92, .16), inset 0 0 0 3px rgba(8, 5, 3, .3);
 }
+.k-seat .k-anne-avatar {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    overflow: hidden;
+    background: radial-gradient(120% 100% at 50% 0%, #3b2724, #150e0c 78%);
+}
+.k-seat .k-anne-avatar .aa-photo { object-position: 50% 34%; }
 .k-seat[data-seat="1"] .k-seat-avatar { background: radial-gradient(circle at 35% 25%, #6b3b3f, #2b1518 68%); }
 .k-seat[data-seat="2"] .k-seat-avatar { background: radial-gradient(circle at 35% 25%, #2f4c47, #12211e 68%); }
 .k-seat[data-seat="3"] .k-seat-avatar { background: radial-gradient(circle at 35% 25%, #4b4229, #211b10 68%); }
@@ -926,6 +934,7 @@ button.k-card { color: inherit; }
     .k-top { padding: 3px 7px; gap: 6px; }
     .k-left, .k-right { padding: 4px 1px; gap: 2px; }
     .k-seat-avatar { width: 27px; height: 27px; font-size: 12px; }
+    .k-seat .k-anne-avatar { width: 32px; height: 32px; }
     .k-seat-name { font-size: 10px; max-width: 72px; }
     .k-seat-meta { font-size: 8px; }
     .k-seat-count { min-width: 18px; height: 18px; font-size: 8px; padding: 0 4px; }
@@ -965,6 +974,7 @@ button.k-card { color: inherit; }
     .k-hand { --hand-card: 44px; --hand-step: 20px; }
     .k-trick { --trick-card: 38px; }
     .k-seat-avatar { width: 24px; height: 24px; font-size: 11px; }
+    .k-seat .k-anne-avatar { width: 29px; height: 29px; }
     .k-seat-name { font-size: 9px; max-width: 58px; }
     .k-seat-count { display: none; }
     .k-top .k-seat-meta { display: none; }
@@ -985,6 +995,7 @@ button.k-card { color: inherit; }
     .k-board { margin-bottom: 6px; padding-top: 5px; padding-bottom: 6px; grid-template-rows: 34px minmax(0, 1fr) auto; }
     .k-top { padding: 1px 8px; }
     .k-seat-avatar { width: 25px; height: 25px; font-size: 11px; }
+    .k-seat .k-anne-avatar { width: 30px; height: 30px; }
     .k-hand { --hand-card: 50px; --hand-step: 25px; padding-top: 5px; min-height: calc(var(--hand-card) * 1.4 + 7px); }
     .k-center-meta { display: none; }
     .k-trick { min-height: 100px; --trick-card: 38px; }

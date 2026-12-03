@@ -3,8 +3,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>The Indian Card Table - Classic card games</title>
-    <meta name="description" content="A small collection of classic Indian card games. Play 7–8, Kaali Ki Begum and Gin Rummy.">
+    <title>Three classic card games · The Indian Card Table</title>
+    <meta name="description" content="Play 7–8, Kaali Ki Begum and Gin Rummy. Win coins, buy card decks and keep your club in this browser.">
     <meta name="theme-color" content="#140e0a">
     <link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png?v=2026.12.01">
     <link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32x32.png?v=2026.12.01">
@@ -22,6 +22,9 @@
     <link rel="stylesheet" href="home.css">
     <!-- Version the URL so a deployed theme refresh cannot be masked by a phone cache. -->
     <link rel="stylesheet" href="theme.css?v=9ccc3a27">
+    <link rel="stylesheet" href="club.css">
+    <!-- Loaded before the first paint so the club card shows the chosen deck. -->
+    <script src="profile.js"></script>
 </head>
 <body>
     <a class="skip-link" href="#collection">Skip to the games</a>
@@ -32,12 +35,15 @@
                 <span class="wordmark-mark" aria-hidden="true">♠</span>
                 <span class="wordmark-text">
                     <b>The Indian Card Table</b>
-                    <small>Classic games, beautifully dealt</small>
+                    <small>Three live tables</small>
                 </span>
             </a>
             <nav class="site-nav" aria-label="Main">
                 <a href="#collection">The games</a>
-                <a href="#about">About</a>
+                <a href="#about">The club</a>
+                <button class="nav-club" type="button" data-club-open="profile" aria-label="Open your club">
+                    <span class="club-coin-dot" aria-hidden="true"></span><b data-club-coins>0</b>
+                </button>
                 <a class="nav-play" href="games/7-8/index.html">Play 7–8</a>
             </nav>
         </header>
@@ -45,21 +51,15 @@
         <main>
             <section class="hero" aria-labelledby="hero-title">
                 <div class="hero-copy">
-                    <p class="eyebrow">An Indian card table</p>
-                    <h1 id="hero-title">Pull up a chair.<br> <em>The cards are dealt.</em></h1>
-                    <p class="lede">A growing collection of the games played across Indian tables - 7–8, Kaali Ki Begum and Gin Rummy are open now. No account, no downloads, no noise. Just cards, a clear target and a worthy opponent.</p>
+                    <h1 id="hero-title">Three classic card games.<br> <em>One table.</em></h1>
+                    <p class="lede">7–8, Kaali Ki Begum and Gin Rummy are open. Win a match to earn coins, then spend them on card decks. Your profile stays in this browser.</p>
                     <div class="hero-actions">
                         <a class="btn btn-primary" href="games/7-8/index.html">Play 7–8</a>
-                        <a class="btn btn-ghost" href="#collection">See what’s coming</a>
+                        <a class="btn btn-ghost" href="#collection">Pick a table</a>
                     </div>
                     <p class="hero-host">
                         <span class="hero-host-avatar" data-anne-avatar data-crop="bust" aria-hidden="true"></span>
-                        <span><b>Anne</b> is at the table, ready to deal.</span>
-                    </p>
-                    <p class="hero-note">
-                        <span><i aria-hidden="true"></i>3 games ready</span>
-                        <span><i aria-hidden="true"></i>4 in the works</span>
-                        <span><i aria-hidden="true"></i>Free to play</span>
+                        <span><b>Anne</b> deals every table.</span>
                     </p>
                 </div>
 
@@ -82,13 +82,57 @@
                 </div>
             </section>
 
+            <section class="club-home" data-club-home aria-labelledby="club-home-title">
+                <div class="club-home-head">
+                    <span class="club-home-avatar" data-home-avatar aria-hidden="true">Y</span>
+                    <div>
+                        <h2 id="club-home-title" data-home-name>You</h2>
+                        <p data-home-rank>Level 1, Newcomer</p>
+                    </div>
+                    <span class="club-coin-pill">
+                        <span class="club-coin-dot" aria-hidden="true"></span>
+                        <b data-club-coins>0</b><span>coins</span>
+                    </span>
+                </div>
+                <dl class="club-home-stats">
+                    <div><dt>Wins</dt><dd data-home-wins>0</dd></div>
+                    <div><dt>Matches</dt><dd data-home-matches>0</dd></div>
+                    <div><dt>Streak</dt><dd data-home-streak>0</dd></div>
+                </dl>
+                <div class="club-progress">
+                    <div class="club-progress-copy">
+                        <span data-home-next>3 more wins to Regular</span>
+                        <b data-home-progress>0%</b>
+                    </div>
+                    <div class="club-progress-track" role="progressbar" aria-label="Rank progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" data-home-bar><i></i></div>
+                </div>
+                <div class="club-deck-row">
+                    <span class="club-deck-preview" data-home-deck-preview data-deck-preview="ivory" aria-hidden="true"></span>
+                    <div class="club-deck-copy">
+                        <span>Equipped deck</span>
+                        <b data-home-deck>Classic Ivory</b>
+                    </div>
+                    <button class="club-link" type="button" data-club-open="store">Change</button>
+                </div>
+                <div class="club-daily">
+                    <div>
+                        <span>Daily table bonus</span>
+                        <b>25 coins</b>
+                    </div>
+                    <button class="club-claim" type="button" data-club-daily>Claim 25</button>
+                </div>
+                <div class="club-home-actions">
+                    <button class="club-btn" type="button" data-club-open="profile">Profile</button>
+                    <button class="club-btn primary" type="button" data-club-open="store">Deck store</button>
+                </div>
+            </section>
+
             <section id="collection" class="collection" aria-labelledby="collection-title">
                 <div class="section-head">
                     <div>
-                        <p class="eyebrow">The collection</p>
                         <h2 id="collection-title">Pick your table</h2>
                     </div>
-                    <p>Three games are ready to play. The rest are being dealt in the open - no dates promised until they are good enough to sit down to.</p>
+                    <p>Three games are ready. The other four are still being built, one at a time.</p>
                 </div>
 
                 <div class="game-grid">
@@ -107,7 +151,7 @@
                                 <span class="tile-players">2 players</span>
                             </div>
                             <p>The namesake race. Call trump, then win eight tricks before your opponent wins seven. A 30-card deck, fifteen tricks and one hard decision.</p>
-                            <span class="tile-footer"><span>30 cards · 15 tricks</span><span class="tile-go">Deal the cards <i aria-hidden="true">→</i></span></span>
+                            <span class="tile-footer"><span>30 cards · 15 tricks</span><span class="tile-go">Deal the cards</span></span>
                         </div>
                     </a>
 
@@ -126,7 +170,7 @@
                                 <span class="tile-players">4 players · Hearts</span>
                             </div>
                             <p id="game-kaali-note">The black queen you never want. Follow suit, dodge the queen of spades and keep the hearts off your score across a full table.</p>
-                            <span class="tile-footer"><span>52 cards · 4 players</span><span class="tile-go">Deal the cards <i aria-hidden="true">→</i></span></span>
+                            <span class="tile-footer"><span>52 cards · 4 players</span><span class="tile-go">Deal the cards</span></span>
                         </div>
                     </a>
 
@@ -145,7 +189,7 @@
                                 <span class="tile-players">2 players</span>
                             </div>
                             <p id="game-gin-note">The draw-and-discard duel. Build runs and sets, knock before your opponent, and keep the deadwood down.</p>
-                            <span class="tile-footer"><span>52 cards · 2 players</span><span class="tile-go">Deal the cards <i aria-hidden="true">→</i></span></span>
+                            <span class="tile-footer"><span>52 cards · 2 players</span><span class="tile-go">Deal the cards</span></span>
                         </div>
                     </a>
 
@@ -242,24 +286,22 @@
 
             <section id="about" class="about" aria-labelledby="about-title">
                 <div>
-                    <p class="eyebrow">About the table</p>
-                    <h2 id="about-title">Built for the table, not the feed.</h2>
+                    <h2 id="about-title">How the club works.</h2>
                 </div>
                 <div>
-                    <p class="about-copy">These are games with memory: the cards you have seen, the suit you are void in and the trick you cannot afford to lose. The interface should stay out of the way of that thinking.</p>
-                    <p class="about-copy">Every table here is designed to be read at a glance - clear targets, honest feedback and cards that look like cards. Three tables are open now; the rest will arrive when they are ready to be played properly.</p>
+                    <p class="about-copy">Win a match to earn coins. Spend them on one of five card decks. A deck changes the felt, rail and card backs, never the rules.</p>
                     <div class="about-list">
-                        <div><b>Rules first</b><span>No rule changes for spectacle. The game is the point.</span></div>
-                        <div><b>One screen</b><span>No account, no lobby, no loading between ideas.</span></div>
-                        <div><b>Made to be read</b><span>Large targets, labelled groups and keyboard play.</span></div>
-                        <div><b>Quiet by default</b><span>Motion that explains the table, not motion for its own sake.</span></div>
+                        <div><b>Win a table</b><span>7–8 pays 60 to 160 coins by difficulty. Gin Rummy pays 100, Kaali Ki Begum 120.</span></div>
+                        <div><b>Daily bonus</b><span>25 coins once a day, from the club card.</span></div>
+                        <div><b>Five decks</b><span>Classic Ivory is free. The other four cost 450 to 1,200 coins.</span></div>
+                        <div><b>Saved here</b><span>Profile, coins and decks stay in this browser. No account.</span></div>
                     </div>
                 </div>
             </section>
         </main>
 
         <footer class="site-footer">
-            <span>The Indian Card Table · Arcade edition · October 2026</span>
+            <span>The Indian Card Table</span>
             <div class="footer-links">
                 <a href="games/7-8/index.html">Play 7–8</a>
                 <a href="https://github.com/ashutosh250604" target="_blank" rel="noopener">Credits</a>
@@ -267,5 +309,6 @@
         </footer>
     </div>
     <script src="anne-avatar.js"></script>
+    <script src="club.js"></script>
 </body>
 </html>

@@ -17,7 +17,7 @@
     const SUIT_GLYPH = { S: '♠︎', H: '♥︎', D: '♦︎', C: '♣︎' };
     const SUIT_NAME = { S: 'spades', H: 'hearts', D: 'diamonds', C: 'clubs' };
     const RANK_NAME = { J: 'jack', Q: 'queen', K: 'king', A: 'ace' };
-    const DEFAULT_NAMES = ['You', 'Mala', 'Nikhil', 'Grace'];
+    const DEFAULT_NAMES = ['You', 'Mala', 'Anne', 'Grace'];
     const TARGET = 100;
 
     const rankOf = (card) => card.slice(0, -1);

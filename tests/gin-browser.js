@@ -89,13 +89,58 @@ function check(label, condition, detail) {
             hand: document.querySelectorAll('#g-hand .g-card').length,
             title: document.title,
             stock: GinGame.state.stock.length,
-            discard: GinGame.state.discard.length
+            discard: GinGame.state.discard.length,
+            anne: !!document.querySelector('.g-seat [data-anne-avatar] .aa-photo'),
+            cardKit: typeof TableCards !== 'undefined' && TableCards.PIPS['7'].length === 7
         }));
         check('page boots on the start panel', boot.phase === 'idle' && boot.startVisible && boot.seats === 1, boot);
         check('the start panel has no dealt hand', boot.hand === 0);
         check('document title names the game', /Gin Rummy/i.test(boot.title), boot.title);
+        check('the opponent seat uses Anne\'s portrait', boot.anne);
+        check('the shared card face is present', boot.cardKit);
+
+        // The same club sheet as the collection home: profile, coins and decks.
+        await page.click('#g-club');
+        await page.waitForFunction(() => {
+            const layer = document.getElementById('club-layer');
+            const sheet = document.getElementById('club-profile');
+            return !!layer && !layer.hidden && !!sheet && !sheet.hidden;
+        }, { timeout: 2500 });
+        const club = await page.evaluate(() => ({
+            name: document.getElementById('club-profile-name').textContent,
+            deck: document.getElementById('club-profile-deck').textContent,
+            coins: TableProfile.get().balance
+        }));
+        check('the club opens with the local profile and deck', club.name === 'You' && /Ivory/.test(club.deck), club);
+        await page.click('#club-profile [data-club-daily]');
+        await sleep(160);
+        const daily = await page.evaluate(() => ({
+            balance: TableProfile.get().balance,
+            disabled: document.querySelector('#club-profile [data-club-daily]').disabled
+        }));
+        check('the daily table bonus pays 25 coins once', daily.balance === 25 && daily.disabled, daily);
+        await page.click('#club-profile [data-club-open="store"]');
+        await page.waitForFunction(() => {
+            const sheet = document.getElementById('club-store');
+            return !!sheet && !sheet.hidden;
+        }, { timeout: 2000 });
+        const store = await page.evaluate(() => ({
+            decks: document.querySelectorAll('#club-store-grid .club-deck-card').length,
+            balance: document.getElementById('club-store-balance').textContent
+        }));
+        check('the deck store shows all five decks and the wallet', store.decks === 5 && store.balance === '25', store);
+        await page.keyboard.press('Escape');
+        await sleep(120);
+        check('the club closes with Escape', await page.evaluate(() => document.getElementById('club-layer').hidden));
 
         await page.click('#g-deal');
+        await page.waitForSelector('.tc-shuffle[data-card-pack], .tc-shuffle', { timeout: 2500 });
+        const riffle = await page.evaluate(() => ({
+            layer: !!document.querySelector('.tc-shuffle'),
+            pack: !!document.querySelector('.tc-shuffle-pack[data-riffle="two-packet"]'),
+            cards: document.querySelectorAll('.tc-shuffle-card').length
+        }));
+        check('deal starts with the shared two-packet riffle', riffle.layer && riffle.pack && riffle.cards === 30, riffle);
         await page.waitForFunction(() => GinGame.state.phase === 'draw' && GinGame.state.turn === 0, { timeout: 4000 });
         await sleep(120);
         const dealt = await page.evaluate(() => ({
@@ -114,6 +159,13 @@ function check(label, condition, detail) {
         check('the stock has 31 cards and the discard one', dealt.stock === 31 && dealt.discard === 1, dealt);
         check('the draw actions are the only actions shown', dealt.drawVisible && dealt.discardHidden && dealt.startHidden, dealt);
         check('the take button names the top discard', /^Take [A2-9JQK]/.test(dealt.take), dealt.take);
+
+        const faces = await page.evaluate(() => ({
+            indexes: document.querySelectorAll('#g-hand .tc-idx').length,
+            pips: document.querySelectorAll('#g-hand .tc-pip').length,
+            courts: document.querySelectorAll('#g-hand .tc-court').length
+        }));
+        check('every hand card uses the shared pips or court face', faces.indexes === 20 && faces.pips + faces.courts > 0, faces);
 
         const top = await page.evaluate(() => GinGame.state.discard[GinGame.state.discard.length - 1]);
         await page.click('#g-take');
@@ -309,10 +361,14 @@ function check(label, condition, detail) {
             title: document.getElementById('g-result-title').textContent,
             kicker: document.getElementById('g-result-kicker').textContent,
             button: document.getElementById('g-result-next').textContent,
-            copy: document.getElementById('g-result-copy').textContent
+            copy: document.getElementById('g-result-copy').textContent,
+            reward: document.getElementById('g-result-reward').textContent,
+            rewardHidden: document.getElementById('g-result-reward').hidden,
+            balance: TableProfile.get().balance
         }));
         check('match result names the winner and target', /You win the match/i.test(matchResult.title) && /100/.test(matchResult.copy), matchResult);
         check('match result offers a rematch', /Play again/i.test(matchResult.button), matchResult.button);
+        check('a match win pays coins into the club wallet', !matchResult.rewardHidden && /coins/.test(matchResult.reward) && matchResult.balance >= 165, matchResult);
 
         await page.click('#g-result-next');
         await page.waitForFunction(() => GinGame.state.round === 1 && GinGame.state.phase === 'draw', { timeout: 4000 });

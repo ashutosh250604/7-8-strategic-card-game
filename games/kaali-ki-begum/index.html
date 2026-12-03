@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Kaali Ki Begum · Hearts</title>
     <meta name="theme-color" content="#080605">
-    <meta name="build" content="2026.11.30-1">
+    <meta name="build" content="2026.12.02-1">
     <link rel="apple-touch-icon" sizes="180x180" href="../../assets/apple-touch-icon.png?v=2026.12.01">
     <link rel="icon" type="image/png" sizes="32x32" href="../../assets/favicon-32x32.png?v=2026.12.01">
     <link rel="icon" type="image/png" sizes="16x16" href="../../assets/favicon-16x16.png?v=2026.12.01">
@@ -22,7 +22,9 @@
     <link rel="stylesheet" href="../../fonts.css">
     <!-- Loaded before the first paint so the chosen deck cannot flash. -->
     <script src="../../profile.js"></script>
-    <link rel="stylesheet" href="kaali.css?v=1">
+    <link rel="stylesheet" href="../../table-standard.css">
+    <link rel="stylesheet" href="kaali.css?v=2">
+    <link rel="stylesheet" href="../../club.css">
 </head>
 <body>
     <div class="k-app">
@@ -40,6 +42,9 @@
                 <em>lowest wins</em>
             </div>
             <div class="k-actions">
+                <button id="k-club" class="tc-club" type="button" data-club-open="profile" aria-label="Open your club">
+                    <span class="club-coin-dot" aria-hidden="true"></span><b data-club-coins>0</b>
+                </button>
                 <button id="k-sound" class="k-icon" type="button" aria-label="Mute sound" aria-pressed="false" title="Mute sound">&#9834;</button>
                 <button id="k-rules" class="k-btn" type="button">Rules</button>
                 <button id="k-new" class="k-btn" type="button">New</button>
@@ -47,10 +52,10 @@
         </header>
 
         <main id="k-board" class="k-board">
-            <section class="k-seat k-top" data-seat="2" aria-label="Nikhil's seat">
-                <span class="k-seat-avatar" data-avatar aria-hidden="true">N</span>
+            <section class="k-seat k-top" data-seat="2" aria-label="Anne's seat">
+                <span class="k-seat-avatar k-anne-avatar" data-avatar data-anne-avatar data-crop="bust" aria-hidden="true">A</span>
                 <span class="k-seat-copy">
-                    <b class="k-seat-name" data-name>Nikhil</b>
+                    <b class="k-seat-name" data-name>Anne</b>
                     <span class="k-seat-meta" data-meta>0 points · 13 cards</span>
                 </span>
                 <span class="k-opp-hand" data-backs aria-hidden="true"></span>
@@ -108,7 +113,10 @@
 
             <section id="k-start" class="k-start" aria-labelledby="k-start-title">
                 <div class="k-start-inner">
-                    <p class="k-eyebrow">Four at the table</p>
+                    <p class="tc-host">
+                        <span class="tc-host-avatar" data-anne-avatar data-crop="bust" aria-hidden="true"></span>
+                        <span><b>Anne</b> takes the north seat with Mala and Grace.</span>
+                    </p>
                     <h1 id="k-start-title">Kaali <i>Ki</i> Begum</h1>
                     <p class="k-start-copy">The queen of spades is the card nobody wants. Pass three, follow suit, and keep the hearts off your score.</p>
                     <ul class="k-facts" aria-label="Game facts">
@@ -119,8 +127,14 @@
                     <div class="k-start-actions">
                         <button id="k-deal" class="k-primary" type="button">Deal the cards</button>
                         <button id="k-start-rules" class="k-text" type="button">How to play</button>
+                        <button class="tc-start-club" type="button" data-club-open="store">
+                            <span class="club-coin-dot" aria-hidden="true"></span>
+                            <span><b data-club-coins>0</b> coins</span>
+                            <em>Deck store</em>
+                        </button>
                     </div>
-                    <p class="k-build">Build 2026.11.30-1</p>
+                    <p class="tc-start-note">Win the match to earn coins for card decks.</p>
+                    <p class="k-build">Build 2026.12.02-1</p>
                 </div>
             </section>
         </main>
@@ -162,6 +176,7 @@
             <p class="k-eyebrow" id="k-result-kicker">Round complete</p>
             <h2 id="k-result-title">The round is scored</h2>
             <p id="k-result-copy" class="k-result-copy"></p>
+            <p id="k-result-reward" class="tc-reward" hidden></p>
             <div id="k-result-scores" class="k-result-scores"></div>
             <div class="k-modal-actions">
                 <button id="k-result-next" class="k-primary" type="button">Next round</button>
@@ -187,7 +202,10 @@
     <script src="../../assets/audio/manifest.js"></script>
     <script src="../../settings.js"></script>
     <script src="../../audio.js"></script>
+    <script src="../../anne-avatar.js"></script>
+    <script src="../../table-standard.js"></script>
     <script src="kaali-engine.js"></script>
     <script src="kaali.js"></script>
+    <script src="../../club.js"></script>
 </body>
 </html>

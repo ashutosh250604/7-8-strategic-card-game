@@ -87,13 +87,41 @@ function check(label, condition, detail) {
             seats: document.querySelectorAll('.k-seat').length,
             startVisible: getComputedStyle(document.getElementById('k-start')).display !== 'none',
             hand: document.querySelectorAll('#k-hand .k-card').length,
-            title: document.title
+            title: document.title,
+            anne: !!document.querySelector('.tc-host [data-anne-avatar] .aa-photo'),
+            anneSeat: !!document.querySelector('.k-seat[data-seat="2"] [data-anne-avatar] .aa-photo'),
+            anneName: (document.querySelector('.k-seat[data-seat="2"] [data-name]') || {}).textContent,
+            cardKit: typeof TableCards !== 'undefined' && TableCards.PIPS['10'].length === 10
         }));
         check('page boots on the start panel', boot.phase === 'idle' && boot.startVisible && boot.seats === 3, boot);
         check('the start panel has no dealt hand', boot.hand === 0);
         check('document title names the game', /Kaali Ki Begum/i.test(boot.title), boot.title);
+        check('the start panel uses Anne\'s portrait as host', boot.anne);
+        check('Anne takes the north seat with the same portrait', boot.anneSeat && boot.anneName === 'Anne', boot);
+        check('the shared card face is present', boot.cardKit);
+
+        await page.click('#k-club');
+        await page.waitForFunction(() => {
+            const layer = document.getElementById('club-layer');
+            const sheet = document.getElementById('club-profile');
+            return !!layer && !layer.hidden && !!sheet && !sheet.hidden;
+        }, { timeout: 2500 });
+        const club = await page.evaluate(() => ({
+            coins: document.querySelector('#club-profile [data-club-coins]').textContent,
+            daily: !!document.querySelector('#club-profile [data-club-daily]')
+        }));
+        check('the club opens with a wallet and daily bonus', club.coins === '0' && club.daily, club);
+        await page.keyboard.press('Escape');
+        await sleep(120);
 
         await page.click('#k-deal');
+        await page.waitForSelector('.tc-shuffle', { timeout: 2500 });
+        const riffle = await page.evaluate(() => ({
+            layer: !!document.querySelector('.tc-shuffle'),
+            pack: !!document.querySelector('.tc-shuffle-pack[data-riffle="two-packet"]'),
+            cards: document.querySelectorAll('.tc-shuffle-card').length
+        }));
+        check('deal starts with the shared two-packet riffle', riffle.layer && riffle.pack && riffle.cards === 30, riffle);
         await page.waitForFunction(() => KaaliGame.state.phase === 'passing', { timeout: 4000 });
         await sleep(120);
         const passing = await page.evaluate(() => ({
@@ -110,6 +138,13 @@ function check(label, condition, detail) {
         check('deal enters the left pass', passing.phase === 'passing' && passing.round === 1 && passing.direction === 'left', passing);
         check('pass panel and thirteen cards are visible', passing.panel && passing.hand === 13 && passing.startHidden, passing);
         check('pass panel names the target and starts empty', /Mala/.test(passing.copy) && /0 \/ 3/.test(passing.count) && passing.disabled, passing);
+
+        const faces = await page.evaluate(() => ({
+            indexes: document.querySelectorAll('#k-hand .tc-idx').length,
+            pips: document.querySelectorAll('#k-hand .tc-pip').length,
+            courts: document.querySelectorAll('#k-hand .tc-court').length
+        }));
+        check('every hand card uses the shared pips or court face', faces.indexes === 26 && faces.pips + faces.courts > 0, faces);
 
         for (let i = 0; i < 3; i += 1) {
             await page.evaluate((index) => {
@@ -251,11 +286,14 @@ function check(label, condition, detail) {
         const matchResult = await page.evaluate(() => ({
             title: document.getElementById('k-result-title').textContent,
             button: document.getElementById('k-result-next').textContent,
-            copy: document.getElementById('k-result-copy').textContent
+            copy: document.getElementById('k-result-copy').textContent,
+            rewardHidden: document.getElementById('k-result-reward').hidden,
+            balance: TableProfile.get().balance
         }));
         check('match result names the low-score winner', /Mala takes the table/i.test(matchResult.title), matchResult);
         check('match result offers a rematch', /Play again/i.test(matchResult.button), matchResult);
         check('match copy states the low-score rule', /Lowest total/i.test(matchResult.copy), matchResult);
+        check('a loss records the match without minting coins', matchResult.rewardHidden && matchResult.balance === 0, matchResult);
 
         await page.click('#k-result-next');
         await page.waitForFunction(() => KaaliGame.state.round === 1 && KaaliGame.state.phase === 'passing', { timeout: 4000 });
